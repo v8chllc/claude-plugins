@@ -11,8 +11,8 @@ In Claude Code, add the marketplace and install the plugin:
 /plugin install v8ch@v8ch
 ```
 
-The plugin includes `consensus-review`, `post-merge-review`, `remember`, and
-`recommend`, plus these delivery workflows:
+The plugin includes `consensus-review`, `post-merge-review`, `remember`, `recommend`, and
+`spec`, plus these delivery workflows:
 
 - `v8ch:chore-orchestrate` — mechanically checkable chores.
 - `v8ch:change-set-orchestrate` — changes to existing behavior.
