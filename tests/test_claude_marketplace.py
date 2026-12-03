@@ -43,7 +43,7 @@ def test_marketplace_points_to_valid_plugin_manifest() -> None:
 
     manifest = load_json(plugin_root / ".claude-plugin" / "plugin.json")
     assert manifest["name"] == entry["name"]
-    assert manifest["version"] == "2.0.25"
+    assert manifest["version"] == "2.0.26"
     assert manifest["description"]
 
 
@@ -66,6 +66,7 @@ def test_all_plugin_skills_have_metadata() -> None:
         "change-set-orchestrate",
         "chore-orchestrate",
         "feature-orchestrate",
+        "spike-orchestrate",
         "supervise",
         "consensus-review",
         "post-merge-review",
@@ -103,6 +104,8 @@ def test_plugin_agents_use_claude_plugin_frontmatter() -> None:
         "correctness-reviewer",
         "review-synthesizer",
         "standards-reviewer",
+        "spike-explore-agent",
+        "spike-check-agent",
     }
 
     for agent_file in agent_files:
@@ -112,7 +115,9 @@ def test_plugin_agents_use_claude_plugin_frontmatter() -> None:
         # Promoted roles keep their source metadata. Claude defaults an omitted
         # model to inherit and omitted tools to the parent tool set; color is
         # optional. Existing consensus roles retain their explicit checks.
-        promoted = agent_file.stem.startswith(("change-set-", "chore-", "feature-"))
+        promoted = agent_file.stem.startswith(
+            ("change-set-", "chore-", "feature-", "spike-")
+        )
         if not promoted or "model" in frontmatter:
             assert frontmatter["model"] in {"inherit", "sonnet", "opus", "haiku"}
         if not promoted or "color" in frontmatter:

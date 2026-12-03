@@ -2,7 +2,7 @@
 
 The block a sponsor pastes into a fresh manager session. Fill every slot,
 add the corrective line only for a corrective run, and send it unchanged
-otherwise. For `chore-orchestrate`, omit both supervisor identity lines from
+otherwise. For `chore-orchestrate` or `spike-orchestrate`, omit both supervisor identity lines from
 the filled manager prompt; its record has no `additional_review` field.
 
 It is short on purpose: the orchestrator skill states the lifecycle, the
@@ -17,7 +17,8 @@ You are the manager for a <SKILL> run. Run the <SKILL> skill from
 <SKILL PATH> and follow it as written; this prompt adds the run issue and the
 reporting contract, and overrides nothing.
 
-Run issue: <RUN ISSUE>. Its sub-issues are the repository issues.
+Run issue: <RUN ISSUE>. Its sub-issues are the repository issues; a
+spike-orchestrate run has no repository sub-issues.
 Repositories in scope: <REPOS AND WHERE THEY ARE CHECKED OUT>.
 Supervisor identifier: <SUPERVISOR IDENTIFIER>.
 Supervisor identity source: <SUPERVISOR IDENTITY SOURCE>.
@@ -57,8 +58,8 @@ Start at the first phase.
 | `<SKILL>` | The orchestrator: `change-set-orchestrate`, or a sibling |
 | `<SKILL PATH>` | Where that skill's `SKILL.md` lives in the installed `v8ch` plugin |
 | `<RUN ISSUE>` | The run issue's URL, in the coordination repository |
-| `<SUPERVISOR IDENTIFIER>` | The exact supervisor agent or session identifier supplied through the sponsor or authenticated parent-agent channel before the run begins; required for a supervised run except `chore-orchestrate`, where it is not applicable and its prompt line is omitted |
-| `<SUPERVISOR IDENTITY SOURCE>` | `session` when the sponsor supplies the identifier in the manager session, or the sponsor comment URL that supplied it; required for a supervised run except `chore-orchestrate`, where it is not applicable and its prompt line is omitted |
+| `<SUPERVISOR IDENTIFIER>` | The exact supervisor agent or session identifier supplied through the sponsor or authenticated parent-agent channel before the run begins; required for a supervised run except `chore-orchestrate` or `spike-orchestrate`, where it is not applicable and its prompt line is omitted |
+| `<SUPERVISOR IDENTITY SOURCE>` | `session` when the sponsor supplies the identifier in the manager session, or the sponsor comment URL that supplied it; required for a supervised run except `chore-orchestrate` or `spike-orchestrate`, where it is not applicable and its prompt line is omitted |
 | `<CORRECTIVE>` | Corrective runs only: `This run continues run <earlier run_id>, as the run issue states; its pull requests are <URLs>.` Delete the line otherwise. The run issue's text is what makes the run corrective; this line only points at it |
 | `<REPOS AND WHERE THEY ARE CHECKED OUT>` | Repository names and their paths relative to the session's working directory |
 
@@ -66,7 +67,8 @@ Start at the first phase.
 
 - The run issue exists, with a sub-issue for every repository whose profile
   requires one. The supervisor checks this, and creates them only when the
-  sponsor directs.
+  sponsor directs. A `spike-orchestrate` run has no repository sub-issues,
+  regardless of repository tracking.
 - Every repository in scope is on its default branch, clean, and synced; for a
   corrective run, on the continued branch at the earlier run's head, clean.
 - Any capability the skill declares — a review skill and its minimum version —
@@ -79,9 +81,9 @@ Start at the first phase.
 - A supervisor session is open, or the run produces no drafts and no interrupts.
   For a supervised run, the filled prompt contains that session's exact
   supervisor identifier and trusted identity source so the manager can copy
-  both into every repository's first coordination record. For `chore-orchestrate`,
+  both into every repository's first coordination record. For `chore-orchestrate` or `spike-orchestrate`,
   both identity slots are not applicable: omit both lines from the manager prompt,
-  because chore records omit `additional_review`.
+  because chore records omit `additional_review`, as do spike records.
 
 ## The kickoff file
 

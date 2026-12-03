@@ -14,6 +14,7 @@ SKILLS = (
     "chore-orchestrate",
     "feature-orchestrate",
     "supervise",
+    "spike-orchestrate",
 )
 CONTRACTS = (
     "agent-tooling-review-loop.md",

@@ -81,7 +81,10 @@ whether a run is ready to start, check its home. A run needs a run issue in the
 coordination repository — the `coordination_repository` field of the workspace or
 repository profile — with a sub-issue for each repository whose
 profile says `tracking: required`. The manager creates none of these, so anything
-missing stops the run at its first phase.
+missing stops the run at its first phase. A `spike-orchestrate` run has no
+repository sub-issues regardless of tracking: its single Spike item names the
+participating repositories in Scope. For spikes, skip the repository-parent and
+missing-sub-issue checks below; use the Spike item directly.
 
 1. For each repository issue, read its parent:
    `gh issue view <number> --repo <owner>/<repo> --json parent`. A parent in the
