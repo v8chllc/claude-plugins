@@ -769,6 +769,33 @@ def test_review_head_is_validated_without_a_new_coordination_schema() -> None:
     assert "immediately after every authorized commit" not in contract
 
 
+def test_fully_dispositioned_advisory_review_covers_unchanged_head() -> None:
+    state = read(RUN_STATE)
+    coverage = state.split("**Clean-review coverage and no-delta record.**", 1)[
+        1
+    ].split("\n", 1)[0]
+    handoff = state.split("### Advisory consensus-review handoff\n", 1)[1].split(
+        "\n### ", 1
+    )[0]
+    assert (
+        "a `CAPPED_REVIEW_COMPLETE` that meets the clean, no-fix rule below, "
+        "or a `REVIEW_COMPLETE_WITH_FINDINGS` whose returned findings are all "
+        "`declined` or `deferred` in the posted disposition comment that the "
+        "advisory handoff below requires."
+    ) in coverage
+    assert (
+        "`NO_DIFF`, an acknowledgment, a pending review, and any other "
+        "`REVIEW_COMPLETE_WITH_FINDINGS` result never establish coverage."
+    ) in coverage
+    assert (
+        "A head with all findings declined or deferred may continue to "
+        "verification or scope on that same reviewed SHA. "
+        "That review is then the clean review covering that head for freeze "
+        "and merge-ready."
+    ) in handoff
+    assert "and `REVIEW_COMPLETE_WITH_FINDINGS` never establish coverage" not in state
+
+
 def test_no_delta_coverage_precedes_accounting_and_preserves_review_budget() -> None:
     state = read(RUN_STATE)
     coverage = state.split("**Clean-review coverage and no-delta record.**", 1)[
