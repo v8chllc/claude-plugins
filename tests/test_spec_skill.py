@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "plugins/v8ch/skills/spec/SKILL.md"
 TEMPLATES = {
     route: ROOT / f"plugins/v8ch/skills/spec/{route}.md"
-    for route in ("feature", "change-set", "chore")
+    for route in ("feature", "change-set", "chore", "spike")
 }
 
 
@@ -194,6 +194,37 @@ def test_spec_skill_documents_clarify_gate_and_revision_in_order() -> None:
     assert "At least one explicit non-goal" in skill
 
 
+def test_hidden_complexity_check_precedes_generation() -> None:
+    skill = SKILL.read_text(encoding="utf-8")
+    check = skill.index("### Hidden-complexity check")
+    generate = skill.index("### Step 1: Generate the spec")
+    assert skill.index("### Trigger") < check < generate
+    section = skill[check:generate]
+    indicators = section.split("An indicator that applies", 1)[0]
+    assert re.findall(r"^\| `([a-z-]+)` \|", indicators, flags=re.M) == [
+        "moved-base",
+        "several-writers",
+        "aggregated-or-unknown",
+        "major-upgrade",
+        "baseline-gates",
+    ]
+    assert "An indicator that applies is a spike by default." in section
+    assert skill.count("PLANNING ONLY") == 1
+    assert "even in a scratch copy" in skill
+
+
+def test_spike_is_in_route_lists_and_guidelines() -> None:
+    raw = SKILL.read_text(encoding="utf-8")
+    skill = _flat(raw)
+    assert "**Spike**:" in _section_body(raw, "## Issue Type Guidelines")
+    assert not re.search(
+        r"Feature \| Change-set \| Chore[]>]|"
+        r"`Feature`, `Change-set`, or `Chore`|"
+        r"\*\*Feature\*\*, \*\*Change-set\*\*, or \*\*Chore\*\*",
+        skill,
+    )
+
+
 def test_spec_skill_documents_in_place_revision_field_rules() -> None:
     skill = _flat(SKILL.read_text(encoding="utf-8"))
 
@@ -277,13 +308,27 @@ def test_route_sections_and_evidence_rules() -> None:
             "## Implementation Guidance",
             "## Open Questions",
         ],
+        "spike": [
+            "## Summary",
+            "## Source and Evidence",
+            "## Scope",
+            "## Questions",
+            "## Open Questions",
+        ],
     }
     for route, path in TEMPLATES.items():
         template = path.read_text(encoding="utf-8")
         assert re.findall(r"^## .+", template, flags=re.M) == expected[route]
         assert "### Out of Scope" in template
-        assert "AC-1 (new):" in template and "AC-2 (changed):" in template
-        assert "command:" in _section_body(template, "## Regression Guards")
+        if route == "spike":
+            assert "Q-1:" in template
+            for field in ("indicator:", "informs:", "probe:"):
+                assert field in _section_body(template, "## Questions")
+            assert "## Acceptance Criteria" not in template
+            assert "## Regression Guards" not in template
+        else:
+            assert "AC-1 (new):" in template and "AC-2 (changed):" in template
+            assert "command:" in _section_body(template, "## Regression Guards")
         assert (
             f"type: {route.title() if route != 'change-set' else 'Change-set'}"
             in template

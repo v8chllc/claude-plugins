@@ -1,0 +1,32 @@
+# Spike findings
+
+Post the findings as one comment on the Spike item, in this shape:
+
+```markdown
+### Spike findings — <run ID, or manual>
+
+**Baseline:** <owner/repo> at <full SHA>, one entry per repository
+
+#### Questions
+
+- Q-1: <answered | options | unresolved> — <the answer, the options' names, or what was tried and why it stayed open> (F-1, F-2)
+
+#### Claims
+
+- F-1: <one factual claim> — observed at: <baseline | trial> — evidence: <command and output, or path:line>
+
+#### Analysis
+
+<Options with tradeoffs and a recommendation, citing the F-n claims they rest on>
+
+#### New questions
+
+- <Question found along the way, or None>
+```
+
+- Give every `Q-n` in the item exactly one disposition. `options` and `unresolved` are valid results.
+- Stop when every question has a disposition. Record new questions; do not pursue them.
+- Put every fact the answers or analysis depend on under Claims. Analysis is judgment and needs no command.
+- Make the findings stand alone, because trial code is deleted. A `trial` claim includes the diff excerpt needed to understand it.
+- Cite repository-relative paths. Never include secrets or personal data.
+- Never edit posted findings. Post a complete replacement that links the one it replaces.
