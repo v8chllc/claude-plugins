@@ -278,5 +278,5 @@ runs. `binds` is `criterion`, `guard`, or `process`; the first two require
 `amends` to name the sponsor-approved edited issue, and `process` requires
 `null`. `supersedes` names a replaced decision ID or is `null`; current
 markers are those no later marker supersedes, in comment order. `source` is a
-sponsor comment URL or `{"kind":"session"}`. The marker records a witnessed
+sponsor comment URL, the original marker's URL for a renewed override, or `{"kind":"session"}`. The marker records a witnessed
 choice; the role field and comment author do not authenticate or grant authority.
