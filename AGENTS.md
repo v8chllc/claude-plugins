@@ -21,6 +21,8 @@ typing, and testing expectations, read `CODING_STANDARDS.md`.
   `plugins/<name>/.claude-plugin/plugin.json` in the same pull request. A merged
   change with no version bump ships a version already present in installed
   caches, so clients have nothing to refetch and keep running the old code.
+  Before merge, confirm the version is higher than the one on current `main`; if
+  it is not, bump it again.
 - `tests/test_claude_marketplace.py` pins the expected version literally, so it
   moves in the same commit as the bump.
 
