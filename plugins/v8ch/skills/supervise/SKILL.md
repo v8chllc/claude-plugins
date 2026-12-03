@@ -30,6 +30,8 @@ The supervisor has standing authority to edit the run issue and its sub-issues t
 When no cause remains to raise under the readiness fix rule, the supervisor may launch or restart the manager and set up monitoring. The supervisor launches the Codex manager unless the sponsor decides otherwise. Use the headless launch procedure. The sponsor's launch authority covers the permission-bypass flags in `${CLAUDE_SKILL_DIR}/references/headless.md`; they never widen task authority. A sponsor-approved relay or a stop after a confirmed interrupt also follows that reference. These are the only additional actions: start the authorized manager process, relay the sponsor's exact text at a turn boundary, deliver the bounded authorization URL through authenticated
 parent-agent messaging, and signal its process group after confirming an interrupt. A relay never grants merge, deploy, production, or wider authority. All other writes remain forbidden except local run files, signed authorization and sponsor-decision entries, directed issue creation, readiness fixes and bounded deferred follow-up capture.
 
+Two standing delegations from the sponsor extend the lists above. When the manager stops for sponsor disposition, at any phase, because of a defect already recorded in a finding or issue, and the supervisor confirms at the source that the issue bodies, pull request heads and deferred list are unchanged, the supervisor may send its own relay to refresh inputs and resume, at a turn boundary, through the headless relay procedure. When the manager waits on the sponsor to decide whether to defer a finding that is outside the approved scope and not a regression, the supervisor may defer it, relay that decision through the same procedure, file it under "Deferred follow-up capture" below, and list it in the handover.
+
 ## Additional review authorization
 
 The supervisor may append exactly one signed authorization comment per repository per run on the coordination run issue when the normal two-invocation review budget has ended on a fix commit. This grants only one additional independent consensus-review review-and-fix cycle under the orchestrator's single-cycle cap. It does not change the clean/score gate or authorize a second cycle, a third full invocation, or a broader scope. Resuming the run does not reset the allowance. Check prior authorization comments and the latest manager record for this run and repository; if one was already posted or consumed, append no duplicate.
@@ -70,6 +72,7 @@ single statement of done. For a process decision set `amends` to `null`. Post
 the marker from a body file and read it back before reporting its URL. For a decision tied to reviewed code, record the full reviewed `head_sha` (or the `heads` map for several repositories); use `head_sha: null` only when no code head is covered. The
 marker records the decision but grants no authority; the comment author is
 not a marker validation rule.
+A sponsor-approved override still applies after a rebase that changed no code, when the same rows fail with the same dispositions. Post a new override marker for the new heads and results, with `source` pointing to the original marker, and relay its URL. Anything else needs a new sponsor decision.
 
 ## Before kickoff
 
