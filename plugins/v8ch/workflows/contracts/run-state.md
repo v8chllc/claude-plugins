@@ -50,12 +50,15 @@ The manager also writes `<!-- orchestration-retrospective` on its retrospective;
 change-set and feature managers write `<!-- orchestration-plan` on each accepted
 plan revision. A decision's witness writes `<!-- orchestration-decision` on the
 run issue. The change-set and feature verifiers and the chore check agent write
-`<!-- orchestration-result` on their pull request evidence comments. The review
+`<!-- orchestration-result` on their pull request evidence comments.
+The spike check agent writes it on the run issue.
+The review
 capability's own marker continues to identify each review report.
 The JSON object inside every orchestration marker requires `run_id` and `role`. A code-bound decision or result for one repository requires its full 40-character `head_sha`; a decision covering several repositories' code carries a sorted `heads` map from full `owner/repo` names to full 40-character SHAs. A feature result additionally carries the complete `frozen_commits` map. The terminal snapshot binds code through the full `head_sha` in each applicable `repos` entry. The plan and retrospective markers make no independent current-head code claim. The writer sets `role` to `manager`, `supervisor`, `verifier`, or `check_agent` as assigned below. Markers are records, not authority: a role value describes its claimed writer and grants no permission or authenticated identity. Scope authority stays with sponsor-approved issue-body edits, additional-review authorization with its authenticated URL handoff, and merge authority with the sponsor.
 
 The JSON object inside the coordination and snapshot markers requires `workflow`, exactly one of
-`change-set-orchestrate`, `feature-orchestrate`, or `chore-orchestrate`, alongside
+`change-set-orchestrate`, `feature-orchestrate`, `chore-orchestrate`, or
+`spike-orchestrate`, alongside
 the required fields documented below. Each skill declares its own value; the
 marker identifies the record type, never the workflow. Workflow-specific phases
 and extra fields are interpreted using `workflow`.
@@ -190,6 +193,8 @@ Each pull request links both ways:
 ## Verification comment
 
 Each skill names the comment its verifier or check agent posts, and the terminal snapshot links its full URL as `verification_comment`. Every full proof comment carries exactly one `orchestration-result` marker with `run_id`, `role`, `kind`, `head_sha`, `outcome`, and `criteria`. `kind` is `verification` with `role: verifier` for change-set and feature, or `check` with `role: check_agent` for chore. `outcome` is `pass` or `fail` for feature, change-set, and chore, according to their full table. `criteria` is an ordered array with exactly one entry per current `AC-n`: `{"id":"AC-1","disposition":"pass|gap|fail|not_verified|underived|pending_sponsor","question":null}`. A `pending_sponsor` entry has its exact nonempty sponsor question instead of `null`. The marker's dispositions agree with the visible current-head table; regression guards and quality commands stay in that table, outside `criteria`. A feature result also includes `frozen_commits`, the full participating commit map; `head_sha` equals this pull request's entry. Feature criterion and coverage rows show their human-readable source issue `owner/repo#n` beside local `AC-n` in the visible result comment, outside the marker. A superseding full proof gets a new marker; an erratum that changes no disposition carries no new result marker. The posting role writes its own body to a file, posts it with `--body-file`, and reads the posted body back; the manager never authors evidence. A failed post or read-back stops `BLOCKED`. A comment is never edited or deleted. For feature runs, the fresh verifier returns one result URL per affected pull request, the frozen commit map, and `pass` or `fail`. The manager verifies each returned URL and head before recording it. For change-set and chore, keep their existing typed full-proof and erratum URL handoff; route only from the returned full proof identity, never the latest comment.
+
+`spike-orchestrate` opens no pull request. Its check agent posts the result on the run issue, and its overlay defines the marker's fields in place of `head_sha` and `criteria`. The posting, read-back and never-edited rules above still apply.
 
 ## Terminal snapshot
 
