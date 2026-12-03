@@ -209,6 +209,7 @@ def test_hidden_complexity_check_precedes_generation() -> None:
         "baseline-gates",
     ]
     assert "An indicator that applies is a spike by default." in section
+    assert "Treat an indicator you cannot rule out as one that applies." in section
     assert skill.count("PLANNING ONLY") == 1
     assert "even in a scratch copy" in skill
 
