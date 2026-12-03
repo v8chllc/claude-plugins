@@ -145,6 +145,20 @@ def test_orchestrators_share_status_contract_without_restatement(workflow: str) 
     assert "```manager-status" not in text
 
 
+def test_kickoff_names_the_installed_skill() -> None:
+    text = (PLUGIN / "skills/supervise/templates/kickoff.md").read_text()
+    paragraph = text.split("```text\n", 1)[1].split("\n\n", 1)[0]
+    assert paragraph == (
+        "You are the manager for a <SKILL> run. Run the <SKILL> skill from the\n"
+        "installed `v8ch` plugin and follow it as written; "
+        "this prompt adds the run issue\n"
+        "and the reporting contract, and overrides nothing. If the plugin updates at\n"
+        "launch or during the run, use the installed version, "
+        "note the change in the next\n"
+        "coordination record, and continue without asking."
+    )
+
+
 def test_kickoff_resolves_shared_paths_from_installed_plugin_root() -> None:
     text = (PLUGIN / "skills/supervise/templates/kickoff.md").read_text()
     assert (
