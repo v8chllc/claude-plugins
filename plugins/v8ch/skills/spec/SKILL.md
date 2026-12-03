@@ -99,7 +99,7 @@ Check every indicator below. Add any other you find as `other-<short-name>`.
 | `major-upgrade` | A dependency or framework moves to a new major version, or is replaced |
 | `baseline-gates` | No recorded run of the repository's quality commands on its default branch can be cited |
 
-An indicator that applies is a spike by default. Give each one exactly one disposition:
+An indicator that applies is a spike by default. Treat an indicator you cannot rule out as one that applies. Give each one exactly one disposition:
 
 - `spike`: write a question that names the spec decision it informs.
 - `settled`: list every writer or aggregation site as `path:line`, with the search that found them. A summary is not enough. `moved-base`, `major-upgrade` and `baseline-gates` can never be `settled`, because reading does not show what happens when the code runs.
