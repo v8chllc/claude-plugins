@@ -60,8 +60,9 @@ def test_memory_skills_use_installed_plugin_paths_for_validation() -> None:
     recommend = (PLUGIN_DIR / "skills/recommend/SKILL.md").read_text(encoding="utf-8")
 
     assert (
-        remember.count("${CLAUDE_PLUGIN_ROOT}/memory/scripts/validate_memory.py") == 5
+        remember.count("${CLAUDE_PLUGIN_ROOT}/memory/scripts/validate_memory.py") == 4
     )
+    assert remember.count("${CLAUDE_PLUGIN_ROOT}/memory/scripts/memory_sync.py") == 1
     assert (
         recommend.count("${CLAUDE_PLUGIN_ROOT}/memory/scripts/validate_memory.py") == 3
     )
