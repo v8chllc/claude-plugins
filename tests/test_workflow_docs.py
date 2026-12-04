@@ -3771,10 +3771,10 @@ def preflight_rule_clauses(port: str, artifact: str) -> dict[str, tuple[str, ...
             ),
             "AC-3": ("pass or fail with its reason", "then stop"),
             "AC-4": (
-                "A preflight publishes nothing",
+                "A preflight writes nothing",
                 (
-                    "no record, comment, board change, run scratch directory, "
-                    "new branch or pull request"
+                    "no record, comment, board change, scratch directory, "
+                    "branch or pull request"
                 ),
                 (
                     "Running a criterion's check in the repository's checkout is "
