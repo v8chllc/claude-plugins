@@ -191,7 +191,9 @@ def sync(root: Path, merge: bool) -> None:
     root, paths, default, host = prepare(root)
     branch = f"chore/memory-sync-{datetime.now(UTC):%Y%m%dT%H%M%SZ}"
     git(root, "switch", "-c", branch)
-    git(root, "add", "--all")
+    # Stage only the checked paths: another session may have written files since.
+    git(root, "reset", "--quiet")
+    git(root, "update-index", "--add", "--remove", "--", *paths)
     body = "\n".join(f"- {path}" for path in paths)
     git(root, "commit", "-m", SUBJECT, "-m", body)
     sha = git(root, "rev-parse", "HEAD").stdout.strip()
@@ -208,8 +210,13 @@ def sync(root: Path, merge: bool) -> None:
     git(root, "switch", default)
     git(root, "merge", "--ff-only", remote)
     git(root, "branch", "-D", branch)
-    if git(root, "ls-remote", "--heads", "origin", f"refs/heads/{branch}").stdout:
-        git(root, "push", "origin", "--delete", branch)
+    # The host may delete the branch itself at any point after the merge.
+    deleted = git(root, "push", "origin", "--delete", branch, check=False)
+    if (
+        deleted.returncode
+        and git(root, "ls-remote", "--heads", "origin", f"refs/heads/{branch}").stdout
+    ):
+        raise SyncError(deleted.stderr.rstrip())
     print(f"Merged {url}; {remote} has the memory changes.")
 
 

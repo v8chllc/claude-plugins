@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -111,6 +112,21 @@ class Repo:
         assert result.stdout == ""
         assert self.snapshot() == before
         assert self.calls() == []
+
+    def before_git(self, command: list[str], action: str) -> None:
+        """Run Python code just before the sync script's matching git command."""
+        real = shutil.which("git")
+        wrapper = self.root.parent / "bin/git"
+        wrapper.write_text(
+            f"#!{sys.executable}\n"
+            "import os, pathlib, subprocess, sys\n"
+            f"args, real = sys.argv[1:], {real!r}\n"
+            f"root, origin = pathlib.Path({str(self.root)!r}), {str(self.origin)!r}\n"
+            f"if args[:{len(command)}] == {command!r}:\n"
+            f"    {action}\n"
+            "os.execv(real, [real, *args])\n"
+        )
+        wrapper.chmod(0o755)
 
     def upstream(self, path: str = "AGENTS.md") -> None:
         clone = self.root.parent / "upstream"
@@ -439,6 +455,45 @@ def test_upstream_fast_forward_preserves_pending_changes(repo: Repo) -> None:
     repo.pending()
     assert_opened(repo, base, repo.sync())
     assert (repo.root / "readme.txt").read_text() == "# Upstream update\n"
+
+
+@pytest.mark.parametrize("staged", [False, True])
+def test_file_written_after_checks_is_not_committed(repo: Repo, staged: bool) -> None:
+    base = repo.git("rev-parse", "HEAD")
+    repo.pending()
+    action = "(root / 'other.txt').write_text('other session')"
+    if staged:
+        action += "; subprocess.run([real, 'add', 'other.txt'], cwd=root, check=True)"
+    repo.before_git(["fetch"], action)
+    result = repo.sync()
+    assert result.returncode == 0, result.stderr
+    assert set(repo.git("diff", "--name-only", f"{base}..HEAD").splitlines()) == {
+        "AGENTS.md",
+        ".remember/MEMORY.md",
+    }
+    assert repo.git("status", "--porcelain") == "?? other.txt"
+
+
+def test_host_deletes_branch_during_cleanup(repo: Repo) -> None:
+    repo.pending()
+    repo.before_git(
+        ["push", "origin", "--delete"],
+        "subprocess.run([real, '-C', origin, 'update-ref', '-d', "
+        "'refs/heads/' + args[3]], check=True)",
+    )
+    result = repo.sync("--merge")
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == f"Merged {URL}; origin/main has the memory changes.\n"
+    assert result.stderr == ""
+
+
+def test_failed_branch_delete_is_reported(repo: Repo) -> None:
+    repo.pending()
+    repo.git("config", "receive.denyDeletes", "true", root=repo.origin)
+    result = repo.sync("--merge")
+    assert result.returncode == 1
+    assert result.stdout == ""
+    assert "chore/memory-sync-" in result.stderr
 
 
 def test_sync_documentation() -> None:
