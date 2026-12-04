@@ -33,7 +33,7 @@ New behavior, or a mix of new and changed behavior, belongs to the feature workf
 
 **From the environment:** `git`, `uv`, and `gh`, authenticated, and the review
 capability the profile's `review_capability` names. Under `consensus-review`,
-the default, that is the `v8ch:consensus-review` skill at 2.0.8 or later — without it the
+the default, that is the `v8ch:consensus-review` skill — without it the
 run stops at resolve, before any branch exists, with `DEPENDENCY_MISSING`
 rather than reviewing its own work. The verifier posts the result directly.
 

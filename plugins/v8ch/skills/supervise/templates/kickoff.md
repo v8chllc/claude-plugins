@@ -72,9 +72,6 @@ Start at the first phase.
   regardless of repository tracking.
 - Every repository in scope is on its default branch, clean, and synced; for a
   corrective run, on the continued branch at the earlier run's head, clean.
-- Any capability the skill declares — a review skill and its minimum version —
-  is loaded in the manager's session, not only installed: a plugin updated after
-  that session started needs a reload there before kickoff.
 - Every acceptance criterion that depends on deferred scope names those
   deferred items in the run issue body, or in the sub-issue that carries it:
   a verifier reads the issues, never the coordination records.
@@ -93,16 +90,15 @@ order, for the manager launch, so the filled prompt can be sent unchanged:
 
 1. A title naming the run issue, the orchestrator, and the date.
 2. One short paragraph saying where to paste: the manager's toolchain, the
-   directory its session starts in, the review-capability version it must have
-   loaded, and the directory it works in when that differs from where it starts.
+   directory its session starts in, and the directory it works in when that
+   differs from where it starts.
 3. The filled prompt, alone inside a `text` fence. Notes about the prompt never
    go inside the fence: the sponsor copies the fence and nothing else.
 4. **Verified before sending**: each item from "Before sending" above that the
    supervisor confirmed at the source, with what it checked, such as an issue
    URL, the commit a checkout is at, or a command's output.
 5. **Sponsor checks before sending**: each item the supervisor could not
-   confirm, such as whether the manager's session has loaded the review
-   capability.
+   confirm.
 
 Every "Before sending" item appears in exactly one of the last two sections.
 When a slot changes, rewrite the whole file rather than appending to it, so the
