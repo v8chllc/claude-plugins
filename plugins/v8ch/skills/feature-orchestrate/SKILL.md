@@ -37,7 +37,7 @@ At resolve, reject `review_capability: coderabbit` with `DEPENDENCY_MISSING`: th
 At resolve, accept `agent-tooling-review` when the loaded skill supports orchestrated mode and its bundled poster/recovery helper is present. Check before creating a branch; a missing capability stops `DEPENDENCY_MISSING`. Never silently substitute another reviewer.
 
 - `git` and `gh`, authenticated; `gh` v2.99.0 or later when evidence will include images or video.
-- The review capability the profile's `review_capability` names. Under `consensus-review`, the default: the `v8ch:consensus-review` skill, version 2.0.8 or later, invoked through the Skill tool; check it at resolve, before any branch exists: absent, or older than that version, stops the run with `DEPENDENCY_MISSING`. A version installed after the session started counts only once the session has reloaded it.
+- The review capability the profile's `review_capability` names. Under `consensus-review`, the default: the `v8ch:consensus-review` skill, invoked through the Skill tool; check it at resolve, before any branch exists: absent, it stops the run with `DEPENDENCY_MISSING`.
 - A writable checkout of the repository, on its default branch, clean; in a corrective run, on the continued branch at the earlier run's head, clean.
 
 ## Constraints and authority
@@ -166,7 +166,7 @@ End with a short report — what changed, the pull-request URL, the result, and 
 | `BLOCKED` | The sponsor must decide before the run can continue, or a gate is unavailable; `details.question` states it |
 | `VERIFICATION_FAILED` | A reproduced product defect or broken guard remains after the review budget is spent; an unapproved surviving `gap` or `not_verified` requires a sponsor exception and keeps the run draft |
 | `QUALITY_FAILURES` | The profile's quality commands fail and the failures are not attributable to the change |
-| `DEPENDENCY_MISSING` | The resolved review capability is unavailable, too old, or incompatible with this workflow |
+| `DEPENDENCY_MISSING` | The resolved review capability is unavailable or incompatible with this workflow |
 | `ABORT` | Unrecoverable; `details.reason` and `details.message` state it |
 
 On step 1's stops before the run's home is confirmed, the short report carries the retrospective in the shape `${CLAUDE_PLUGIN_ROOT}/workflows/contracts/run-state.md` gives it. Nothing is posted to an issue.

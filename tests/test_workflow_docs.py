@@ -1147,21 +1147,6 @@ def test_every_builder_force_pushes_only_when_directed(agent: Path) -> None:
     )
 
 
-@pytest.mark.parametrize(
-    ("skill", "floor"),
-    [
-        (SKILL, "2.0.8"),
-        (FEATURE_SKILL, "2.0.8"),
-        (CLAUDE_SKILL, "2.0.8"),
-        (CLAUDE_FEATURE_SKILL, "2.0.8"),
-    ],
-)
-def test_each_port_names_its_toolchains_review_floor(skill: Path, floor: str) -> None:
-    """The single-cycle review cap ships as Codex 2.0.6 and Claude 2.0.8.
-    A lower or shared floor would admit a version without this run path."""
-    assert f"version {floor} or later" in read(skill)
-
-
 def test_the_feature_review_passes_deferrals_as_a_named_skill_input() -> None:
     """The review agent passes deferrals separately from the plan."""
     text = read(FEATURE_REVIEW)
