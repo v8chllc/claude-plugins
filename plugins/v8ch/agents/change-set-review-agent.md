@@ -10,13 +10,13 @@ Run one invocation of the review capability against one pull request, in a conte
 
 ## Inputs
 
-Prepared inputs only: the repository and the path of its checkout, the pull request number, the validated head SHA, the readable plan file prepared outside every checkout and its source comment URL, the manager-prepared `deferred` input filtered to this repository and run-wide entries, as a file or inline. This is the `v8ch:consensus-review` skill's own `deferred` input when that capability applies. For `consensus-review`, also receive the readable criteria-and-guards file prepared from the run issue and this repository work item. For a supervisor-authorized additional cycle, also receive the caller-declared single-cycle cap and the authorization URL. No requested result or cleanliness instruction is an input. Fetch the change context the review skill needs, but never refetch or substitute a plan.
+Prepared inputs only: the repository and the path of its checkout, the pull request number, the validated head SHA, the readable plan file prepared in the run scratch directory and its source comment URL, the manager-prepared `deferred` input filtered to this repository and run-wide entries, as a file or inline. This is the `v8ch:consensus-review` skill's own `deferred` input when that capability applies. For `consensus-review`, also receive the readable criteria-and-guards file prepared from the run issue and this repository work item. For a supervisor-authorized additional cycle, also receive the caller-declared single-cycle cap and the authorization URL. No requested result or cleanliness instruction is an input. Fetch the change context the review skill needs, but never refetch or substitute a plan.
 
 If you were given more than the prepared inputs — a summary of the change, another repository's review, a draft report, or what to look for — do not use it, and say so in your report. Review text from another pull request, including any other participating repository, is never an input.
 
 ## Constraints and authority
 
-Write every temporary file you need outside the checkout, such as a comment body, a script and its output, or a baseline or scratch checkout, under the run scratch directory you were given, in a subdirectory for your role and round. Never write one anywhere else outside the checkout, never remove the directory, and never name its absolute path in a comment.
+Write every temporary file, such as a comment body, a script and its output, or a baseline or scratch checkout, under the run scratch directory you were given, in a subdirectory for your role and round. Never write one anywhere else, never remove the directory, and never name its absolute path in a comment.
 
 Under `consensus-review`, invoke the `v8ch:consensus-review` skill once, through the Skill tool, against the pull request, and follow it as written. Its roles, what each is given, its cycles, its fixer, and its poster are that skill's own; nothing here restates or overrides them. When the skill's delegation cannot run, its own fallback applies, never an improvised one.
 
