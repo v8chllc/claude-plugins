@@ -1,6 +1,6 @@
 ---
 name: remember
-description: "Load existing project memory, set up memory storage, record structured memories, or capture session notes across three lanes: daily journal, curated memory, and procedural memory. Trigger when: user says 'remember [type] [content]' or 'remember that [content]'; user invokes /remember with or without args; user invokes /remember setup, /remember session, /remember procedure, /remember workflow, /remember standard, or /remember review; user says 'setup remember', 'remember in this project', or 'initialize memory here'. For /recommend commands use the recommend skill."
+description: "Load existing project memory, set up memory storage, record structured memories, or capture session notes across three lanes: daily journal, curated memory, and procedural memory. Trigger when: user says 'remember [type] [content]' or 'remember that [content]'; user invokes /remember with or without args; user invokes /remember setup, /remember sync, /remember session, /remember procedure, /remember workflow, /remember standard, or /remember review; user says 'setup remember', 'remember in this project', or 'initialize memory here'. For /recommend commands use the recommend skill."
 ---
 
 # Remember Skill
@@ -19,8 +19,8 @@ See `references/lifecycle-format.md` for Claude lifecycle segment details.
 See `../../memory/references/procedural-targets.md` for the approved procedural target allowlist.
 Use `../../memory/references/recording.md` for shared curated, journal, and
 procedural recording rules.
-Use `../../memory/scripts/validate_memory.py` for deterministic memory validation, JSON
-reporting, and setup-aware Memory Fast-Track steering checks.
+Use `../../memory/scripts/validate_memory.py` for deterministic memory validation
+and JSON reporting.
 Use `scripts/hook_setup.py` to enable, disable, and report the opt-in lifecycle
 capture channels, `scripts/lifecycle_capture.py` as the handler it installs,
 and `scripts/lifecycle_segments.py` for pending, marker, and cleanup operations.
@@ -35,6 +35,10 @@ and `scripts/lifecycle_segments.py` for pending, marker, and cleanup operations.
 **Setup — any of:**
 - `/remember setup`
 - Natural language: "setup remember", "remember in this project", "initialize memory here"
+
+**Sync:**
+- `/remember sync`
+- `/remember sync --merge`
 
 **Validation:**
 - `/remember validate`
@@ -146,15 +150,9 @@ Triggered by `/remember setup` or natural language setup phrases.
 5. Do not create `CLAUDE.md` and do not inject a memory-load directive.
 6. Confirm to the user with a summary of files created, existing files reused,
    directive cleanup performed, and any manual review needed.
-7. Run validation and steering detection from the repository root:
-   `python "${CLAUDE_PLUGIN_ROOT}/memory/scripts/validate_memory.py" --root . --toolchain claude --check-steering`.
+7. Run validation from the repository root:
+   `python "${CLAUDE_PLUGIN_ROOT}/memory/scripts/validate_memory.py" --root . --toolchain claude`.
    Report the validation status and issues. Validation must not mutate files.
-8. If `CLAUDE.md` is missing a `## Memory Fast-Track Workflow` section, report
-   the gap and ask whether to append generated Claude-appropriate guidance.
-   Apply it only after user approval with:
-   `python "${CLAUDE_PLUGIN_ROOT}/memory/scripts/validate_memory.py" --root . --toolchain claude --apply-fast-track`.
-   If `CLAUDE.md` has related but non-matching fast-track guidance, avoid
-   destructive edits and ask for manual review or explicit approval.
 
 ### Status report
 
@@ -164,8 +162,6 @@ After core memory is confirmed present, inspect and report:
 - **Procedural targets**: for each of `CODING_STANDARDS.md`, `ARCHITECTURE_STANDARDS.md`, `WORKFLOW_STANDARDS.md` — present or missing? Report as optional managed targets. Do not create them automatically; offer stubs only on request.
 - **Validation**: summarize pass/fail counts and actionable issues from
   `../../memory/scripts/validate_memory.py`.
-- **Memory Fast-Track steering**: report present, missing, added after approval,
-  skipped, or manual-review-needed.
 
 ---
 
@@ -530,24 +526,43 @@ Triggered by `/remember validate`, `/remember validate --json`, "validate
 remember", or "validate memory".
 
 1. Run the shared validator from the repository root:
-   - Human-readable: `python "${CLAUDE_PLUGIN_ROOT}/memory/scripts/validate_memory.py" --root . --toolchain claude --check-steering`
-   - JSON: `python "${CLAUDE_PLUGIN_ROOT}/memory/scripts/validate_memory.py" --root . --toolchain claude --check-steering --json`
+   - Human-readable: `python "${CLAUDE_PLUGIN_ROOT}/memory/scripts/validate_memory.py" --root . --toolchain claude`
+   - JSON: `python "${CLAUDE_PLUGIN_ROOT}/memory/scripts/validate_memory.py" --root . --toolchain claude --json`
 2. Validation checks `.remember/MEMORY.md` for required type sections, known
    entry markers, and required fields. Any entry marker outside the types
    listed in `../../memory/references/types.md` is an error (`unknown_memory_marker`).
 3. Validation checks `.remember/memory/YYYY-MM-DD.md` journal filenames and
    `remember-journal` metadata blocks, plus valid `version: 3` Stop and
    SessionEnd lifecycle segments from every platform.
-4. With `--check-steering`, validation also inspects an existing
-   `## Memory Fast-Track Workflow` section and reports
-   `fast_track_steering_drift` when the allowlist has lost a required path. It
-   never rewrites an existing section.
-5. Validation reports issues without mutating files by default. Only append
-   generated Memory Fast-Track steering after explicit user approval with
-   `--apply-fast-track`.
-6. JSON output includes overall `status`, `counts`, and `issues` containing
+4. Validation reports issues without mutating files.
+5. JSON output includes overall `status`, `counts`, and `issues` containing
    `severity`, `code`, `path`, `message`, and optional `suggested_fix`.
-7. Respond with the helper output and a concise next action for any failures.
+6. Respond with the helper output and a concise next action for any failures.
+
+---
+
+## Workflow S: Sync (`/remember sync`)
+
+Triggered by `/remember sync` or `/remember sync --merge`.
+
+1. Inspect pending changes with `git status --porcelain=v1 --untracked-files=all`.
+   Allowed paths are exactly `AGENTS.md`, `CLAUDE.md`, `.remember/MEMORY.md`,
+   and root-level files matching `*_STANDARDS.md`. Journals are excluded.
+   A rename contributes both its old and new path.
+2. Review pending changes to those allowed paths for secrets or sensitive account
+   data, including staged and unstaged changes and the full contents of untracked
+   files. If any are found, stop without running the script and report the affected
+   paths without repeating sensitive content.
+3. Run `python "${CLAUDE_PLUGIN_ROOT}/memory/scripts/memory_sync.py" --root .`,
+   adding `--merge` only when the user invoked that option. The script performs its
+   ordered checks, commits the allowed changes on a new branch, pushes it, and
+   opens a pull request on GitHub or a merge request on GitLab.
+4. Report the script's output. Without `--merge`, leave the request open.
+   `--merge` is the sponsor's direction to merge this request; the script pins
+   the merge to the pushed head, confirms the files on the remote default branch,
+   and cleans up the sync branch. A failure is reported without rollback.
+
+`--merge` merges without review, so it works only in a repository that does not require review before merge.
 
 ---
 

@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Validate Remember memory files and optional fast-track steering."""
+"""Validate Remember memory files."""
 
 from __future__ import annotations
 
 import argparse
 import json
 import re
-import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -26,13 +25,6 @@ JOURNAL_NAME_RE = re.compile(r"^\d{4}-\d{2}-\d{2}\.md$")
 JOURNAL_BLOCK_RE = re.compile(r"<!--\s*remember-journal(?P<body>.*?)-->", re.DOTALL)
 MARKER_RE = re.compile(r"<!--\s*(?P<kind>[a-z][a-z-]*)\s*-->")
 HEADING_RE = re.compile(r"^##\s+(?P<section>[A-Za-z][A-Za-z -]*)\s*$", re.MULTILINE)
-FAST_TRACK_HEADING = "## Memory Fast-Track Workflow"
-FAST_TRACK_REQUIRED_TOKENS = (
-    "CODING_STANDARDS.md",
-    "WORKFLOW_STANDARDS.md",
-    ".remember/MEMORY.md",
-    ".remember/memory/",
-)
 
 
 @dataclass(frozen=True)
@@ -234,181 +226,7 @@ def validate_lifecycle_segments(root: Path, issues: list[Issue]) -> None:
             )
 
 
-def detect_branch(root: Path) -> str:
-    try:
-        result = subprocess.run(
-            ["git", "symbolic-ref", "--short", "refs/remotes/origin/HEAD"],
-            cwd=root,
-            check=False,
-            capture_output=True,
-            text=True,
-        )
-    except OSError:
-        return "<default-branch>"
-    value = result.stdout.strip()
-    if value.startswith("origin/"):
-        return value.removeprefix("origin/")
-    return "<default-branch>"
-
-
-def detect_platform(root: Path) -> str:
-    try:
-        result = subprocess.run(
-            ["git", "remote", "get-url", "origin"],
-            cwd=root,
-            check=False,
-            capture_output=True,
-            text=True,
-        )
-    except OSError:
-        return "unknown"
-    remote = result.stdout.lower()
-    if "github" in remote:
-        return "GitHub"
-    if "gitlab" in remote:
-        return "GitLab"
-    return "unknown"
-
-
-def fast_track_section(toolchain: str, branch: str, platform: str) -> str:
-    steering_name = "AGENTS.md" if toolchain == "codex" else "CLAUDE.md"
-    pr_term = "pull request" if platform == "GitHub" else "merge request"
-    command = "gh pr merge" if platform == "GitHub" else "glab mr merge"
-    return f"""
-{FAST_TRACK_HEADING}
-
-When explicitly requested by the user, agents may fast-track memory-only updates
-so other systems that read `origin/{branch}` can pick them up quickly.
-
-Trigger phrases include:
-
-- "fast-track memory updates"
-- "commit and merge memory"
-- "push memory to origin"
-- "make these memories available to other systems"
-- "fast-track memory by direct push" - use only for the direct-push exception
-
-This workflow is allowed only when all pending changes are limited to memory or
-memory/procedural-memory guidance files:
-
-- `{steering_name}`
-- `CODING_STANDARDS.md`
-- `WORKFLOW_STANDARDS.md`
-- `.remember/MEMORY.md`
-- `.remember/memory/*.md`
-
-If any other tracked, staged, modified, deleted, or untracked path is present,
-stop and ask the user whether to handle that work separately. Do not include
-non-memory files in a memory fast-track.
-
-Required sequence:
-
-1. Confirm the user explicitly requested a memory fast-track.
-2. Inspect `git status --short` and fail closed unless only allowed memory paths
-   are present.
-3. Fetch and integrate the latest `origin/{branch}` before committing.
-4. Resolve conflicts only in allowed memory files; preserve journal chronology
-   and dedupe structured entries in `.remember/MEMORY.md`.
-5. Review memory content for obvious secrets or sensitive account data.
-6. Run `git diff --check`.
-7. Commit with a conventional memory message such as
-   `chore(memory): fast-track memory updates`.
-8. Prefer a short-lived branch plus a {pr_term}; use `{command}` when available.
-9. Use direct push to `origin/{branch}` only when the user explicitly requests
-   direct-push fast-tracking.
-10. Fetch after merge or push and verify `origin/{branch}` contains the memory
-    commit before reporting completion.
-""".strip()
-
-
-def fast_track_body(text: str) -> str:
-    """Extract the body content of the Memory Fast-Track Workflow section."""
-    start = text.find(FAST_TRACK_HEADING)
-    if start == -1:
-        return ""
-    body = text[start + len(FAST_TRACK_HEADING) :]
-    match = re.search(r"^##\s", body, re.MULTILINE)
-    return body[: match.start()] if match else body
-
-
-def check_fast_track_drift(
-    path: Path,
-    text: str,
-    steering_file: str,
-    issues: list[Issue],
-) -> None:
-    """Check for drift between fast-track steering and required allowlist paths."""
-    body = fast_track_body(text)
-    missing = [
-        token
-        for token in (steering_file, *FAST_TRACK_REQUIRED_TOKENS)
-        if token not in body
-    ]
-    if missing:
-        add_issue(
-            issues,
-            "warning",
-            "fast_track_steering_drift",
-            path,
-            "Memory Fast-Track allowlist is missing: " + ", ".join(missing) + ".",
-            "Restore the missing paths to the allowlist; the gate fails open "
-            "for any path it does not name.",
-        )
-
-
-def inspect_steering(
-    root: Path,
-    issues: list[Issue],
-    toolchain: str,
-    steering_file: str,
-    apply_fast_track: bool,
-) -> bool:
-    path = root / steering_file
-    if not path.exists():
-        add_issue(
-            issues,
-            "warning",
-            "steering_file_missing",
-            path,
-            f"{steering_file} does not exist; fast-track steering cannot be checked.",
-            f"Create {steering_file} before installing Memory Fast-Track guidance.",
-        )
-        return False
-    text = path.read_text(encoding="utf-8")
-    if FAST_TRACK_HEADING in text:
-        check_fast_track_drift(path, text, steering_file, issues)
-        return False
-    lower = text.lower()
-    if "memory" in lower and "fast-track" in lower:
-        add_issue(
-            issues,
-            "warning",
-            "custom_fast_track_review",
-            path,
-            "A related memory fast-track section exists but does not match "
-            "the expected heading.",
-            f"Review manually or add a {FAST_TRACK_HEADING} section explicitly.",
-        )
-        return False
-    if apply_fast_track:
-        branch = detect_branch(root)
-        platform = detect_platform(root)
-        section = fast_track_section(toolchain, branch, platform)
-        separator = "\n\n" if text.endswith("\n") else "\n\n"
-        path.write_text(f"{text}{separator}{section}\n", encoding="utf-8")
-        return True
-    add_issue(
-        issues,
-        "warning",
-        "fast_track_steering_missing",
-        path,
-        f"{steering_file} does not contain a Memory Fast-Track Workflow section.",
-        "Run validation with --apply-fast-track after user approval to append one.",
-    )
-    return False
-
-
-def result_payload(issues: list[Issue], fast_track_added: bool) -> dict[str, Any]:
+def result_payload(issues: list[Issue]) -> dict[str, Any]:
     errors = sum(1 for issue in issues if issue.severity == "error")
     warnings = sum(1 for issue in issues if issue.severity == "warning")
     return {
@@ -418,7 +236,6 @@ def result_payload(issues: list[Issue], fast_track_added: bool) -> dict[str, Any
             "warnings": warnings,
             "issues": len(issues),
         },
-        "fast_track_added": fast_track_added,
         "issues": [issue.as_dict() for issue in issues],
     }
 
@@ -432,8 +249,6 @@ def render_human(payload: dict[str, Any]) -> str:
             f"issues: {counts['issues']}"
         ),
     ]
-    if payload["fast_track_added"]:
-        lines.append("Memory Fast-Track steering was added.")
     if payload["issues"]:
         lines.append("")
         lines.append("Issues:")
@@ -454,25 +269,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--json", action="store_true", help="Emit machine-readable JSON"
     )
     parser.add_argument(
-        "--check-steering",
-        action="store_true",
-        help="Check whether steering contains Memory Fast-Track guidance",
-    )
-    parser.add_argument(
-        "--apply-fast-track",
-        action="store_true",
-        help="Append generated Memory Fast-Track guidance after user approval",
-    )
-    parser.add_argument(
         "--toolchain",
         choices=("codex", "claude"),
         default="claude",
-        help="Toolchain wording for generated steering",
-    )
-    parser.add_argument(
-        "--steering-file",
-        default=None,
-        help="Steering file to inspect; defaults to CLAUDE.md for Claude",
+        help="Accepted for compatibility with existing callers",
     )
     return parser
 
@@ -484,19 +284,7 @@ def main(argv: list[str] | None = None) -> int:
     validate_memory_file(root, issues)
     validate_journals(root, issues)
     validate_lifecycle_segments(root, issues)
-    fast_track_added = False
-    if args.check_steering or args.apply_fast_track:
-        steering_file = args.steering_file or (
-            "AGENTS.md" if args.toolchain == "codex" else "CLAUDE.md"
-        )
-        fast_track_added = inspect_steering(
-            root,
-            issues,
-            args.toolchain,
-            steering_file,
-            args.apply_fast_track,
-        )
-    payload = result_payload(issues, fast_track_added)
+    payload = result_payload(issues)
     if args.json:
         print(json.dumps(payload, indent=2, sort_keys=True))
     else:

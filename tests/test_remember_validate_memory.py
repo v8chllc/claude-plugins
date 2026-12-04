@@ -16,9 +16,7 @@ SCRIPT = (
     / "scripts"
     / "validate_memory.py"
 )
-STEERING_FILE = "CLAUDE.md"
 SETUP_COMMAND = "/remember setup"
-TOOLCHAIN = "claude"
 LEGACY_TYPE = "context"
 RETIRED_NAMES = (
     "LOCAL_CONTEXT",
@@ -442,79 +440,3 @@ def test_invalid_lifecycle_segment_is_reported(tmp_path: Path) -> None:
     assert any(
         issue["code"] == "lifecycle_segment_invalid" for issue in payload["issues"]
     )
-
-
-def test_generated_fast_track_section_reports_no_drift(tmp_path: Path) -> None:
-    """Verify that a freshly generated fast-track section passes drift checks."""
-    write_valid_memory(tmp_path)
-    (tmp_path / STEERING_FILE).write_text("# Steering\n", encoding="utf-8")
-
-    applied = run_validate(
-        tmp_path, "--json", "--toolchain", TOOLCHAIN, "--apply-fast-track"
-    )
-    assert applied.returncode == 0
-    assert json.loads(applied.stdout)["fast_track_added"] is True
-
-    result = run_validate(
-        tmp_path, "--json", "--toolchain", TOOLCHAIN, "--check-steering"
-    )
-
-    assert result.returncode == 0
-    payload = json.loads(result.stdout)
-    codes = {issue["code"] for issue in payload["issues"]}
-    assert "fast_track_steering_drift" not in codes
-    section = (tmp_path / STEERING_FILE).read_text(encoding="utf-8")
-    assert LEGACY_LOCAL_DIR not in section
-
-
-def test_fast_track_drift_reports_missing_allowlist_paths(tmp_path: Path) -> None:
-    """Verify that missing allowlist paths are reported as drift warnings."""
-    write_valid_memory(tmp_path)
-    (tmp_path / STEERING_FILE).write_text(
-        f"""# Steering
-
-## Memory Fast-Track Workflow
-
-Allowed paths:
-
-- `{STEERING_FILE}`
-- `CODING_STANDARDS.md`
-- `.remember/MEMORY.md`
-""",
-        encoding="utf-8",
-    )
-
-    result = run_validate(
-        tmp_path, "--json", "--toolchain", TOOLCHAIN, "--check-steering"
-    )
-
-    assert result.returncode == 0
-    payload = json.loads(result.stdout)
-    drift = [
-        issue
-        for issue in payload["issues"]
-        if issue["code"] == "fast_track_steering_drift"
-    ]
-    assert drift
-    assert any("WORKFLOW_STANDARDS.md" in issue["message"] for issue in drift)
-    assert any(".remember/memory/" in issue["message"] for issue in drift)
-    assert all(issue["severity"] == "warning" for issue in drift)
-
-
-def test_drift_check_does_not_rewrite_the_steering_file(tmp_path: Path) -> None:
-    """Verify that drift checks do not modify the steering file."""
-    write_valid_memory(tmp_path)
-    steering_path = tmp_path / STEERING_FILE
-    original = f"""# Steering
-
-## Memory Fast-Track Workflow
-
-Allowed paths:
-
-- `{STEERING_FILE}`
-"""
-    steering_path.write_text(original, encoding="utf-8")
-
-    run_validate(tmp_path, "--json", "--toolchain", TOOLCHAIN, "--check-steering")
-
-    assert steering_path.read_text(encoding="utf-8") == original
