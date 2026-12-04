@@ -440,3 +440,19 @@ def test_invalid_lifecycle_segment_is_reported(tmp_path: Path) -> None:
     assert any(
         issue["code"] == "lifecycle_segment_invalid" for issue in payload["issues"]
     )
+
+
+def test_validation_preserves_existing_steering_file(tmp_path: Path) -> None:
+    write_valid_memory(tmp_path)
+    steering = tmp_path / "CLAUDE.md"
+    original = b"# Steering\r\n\r\n## Project rules\r\n\r\nKeep local guidance.\r\n"
+    steering.write_bytes(original)
+
+    result = run_validate(tmp_path, "--toolchain", "claude", "--json")
+
+    assert result.returncode == 0, result.stderr
+    assert result.stderr == ""
+    payload = json.loads(result.stdout)
+    assert payload["status"] == "pass"
+    assert payload["issues"] == []
+    assert steering.read_bytes() == original
