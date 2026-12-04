@@ -67,10 +67,7 @@ returns for sponsor amendment. `SKILL.md` owns the exact routing and exceptions.
 
 ## What it never does
 
-Merge, unauthorized force-push, deploy, run a production migration, read or
-write secrets,
-run bulk-data or scheduled-job commands, or point a local tool at shared or
-production data. Only a corrective run may use the lease-guarded rebase
+Merge, unauthorized force-push, deploy, run a production migration, read secrets from outside the sandbox, publish any secret, or run any tool, bulk-data command or scheduled job against shared or production data. Only a corrective run may use the lease-guarded rebase
 exception in `workflows/contracts/run-state.md`. A profile can forbid more; it can never
 permit past this list.
 

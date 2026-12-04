@@ -27,6 +27,6 @@ Post the findings as one comment on the Spike item, in this shape:
 - Give every `Q-n` in the item exactly one disposition. `options` and `unresolved` are valid results.
 - Stop when every question has a disposition. Record new questions; do not pursue them.
 - Put every fact the answers or analysis depend on under Claims. Analysis is judgment and needs no command.
-- Make the findings stand alone, because trial code is deleted. A `trial` claim includes the diff excerpt needed to understand it.
+- Make the findings stand alone, because trial branches stay local. A `trial` claim includes the diff excerpt needed to understand it.
 - Cite repository-relative paths. Never include secrets or personal data.
 - Never edit posted findings. Post a complete replacement that links the one it replaces.

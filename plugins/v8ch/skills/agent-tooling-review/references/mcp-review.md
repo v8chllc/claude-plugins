@@ -10,7 +10,7 @@ Trace handler dispatch, side effects, async and cancellation paths, timeouts, er
 
 ## Authentication, authorization and input validation
 
-Identify the caller identity, credential flow, authorization decision per operation, and trust boundary for untrusted tool arguments or remote content. Inspect write and destructive paths especially closely. Do not read secrets to test this.
+Identify the caller identity, credential flow, authorization decision per operation, and trust boundary for untrusted tool arguments or remote content. Inspect write and destructive paths especially closely. Never publish secrets or read them from outside the sandbox.
 
 ## Client wiring
 
@@ -18,7 +18,7 @@ Confirm the server launches in the target client, environment variables and path
 
 ## Repository tooling and Inspector
 
-Use existing tests, schema validators, lint, and build commands. MCP Inspector may help in an authorized disposable environment; it is not a substitute for source inspection or authorization tests. Record exact commands and versions used.
+Use existing tests, schema validators, lint, and build commands. MCP Inspector may help in the sandbox; it is not a substitute for source inspection or authorization tests. Record exact commands and versions used.
 
 ## Limits when server source or runtime access is absent
 

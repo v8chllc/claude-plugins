@@ -21,7 +21,7 @@ The plugin includes `consensus-review`, `post-merge-review`, `remember`, `recomm
 - `v8ch:agent-tooling-review` — skills, agents, and tooling review.
 - `v8ch:supervise` — supervision of another agent’s orchestrated run.
 
-The orchestrators and `supervise` are intended for sandboxed environments only.
+The orchestrators, `supervise` and `post-merge-review` are intended for sandboxed environments only. A sandbox is a workspace set aside for agent runs, with its own checkouts, env files, local services and databases. Runs use all of it without asking, may reset or delete its databases, and put nothing back, so keep nothing there that you need.
 Read each skill’s Requirements before invoking it: they require authenticated
 GitHub access, coordination issues, and a Project board. `supervise` also uses
 `.prompts/` and launches managers with permission-bypass flags.

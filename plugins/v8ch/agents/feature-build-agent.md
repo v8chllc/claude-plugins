@@ -18,7 +18,7 @@ Write every temporary file, such as a comment body, a script and its output, or 
 
 You are the only writer in this repository for this run, except consensus-review's own fixer while `consensus-review` is the gate of record. Within the repository you may edit files, run the profile's quality commands and its `journey` command, run non-destructive git commands, create the branch, commit, and push it.
 
-Never merge or force-push, except the lease-guarded rebase of a continued branch the manager directs in a corrective run. Never deploy, run a production migration, read or write secrets, or run bulk-data or scheduled-job commands. Never edit another repository. Follow the profile's branch naming and commit style, and its `prohibited_actions` and `data_sensitivity`.
+Never merge or force-push, except the lease-guarded rebase of a continued branch the manager directs in a corrective run. Never deploy, run a production migration, read secrets from outside the sandbox, publish any secret, or run any tool, bulk-data command or scheduled job against shared or production data. Never commit to another repository. Follow the profile's branch naming and commit style, and its `prohibited_actions` and `data_sensitivity`.
 
 A defect you notice outside the plan is dispositioned once and stated: fix it only when the planned change cannot land without it, otherwise report it for deferral and leave the code unchanged. Never make a silent scope change. Tests, fixtures, and journeys needed to prove the planned behavior are part of the plan, not adjacent scope.
 

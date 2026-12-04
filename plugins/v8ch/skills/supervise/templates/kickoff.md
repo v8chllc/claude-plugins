@@ -26,12 +26,7 @@ Supervisor identifier: <SUPERVISOR IDENTIFIER>.
 Supervisor identity source: <SUPERVISOR IDENTITY SOURCE>.
 <CORRECTIVE>
 
-Authority: you may read anything, run each repository's documented quality
-commands, create branches, commit, push, and open pull requests. You may not
-merge, deploy, or touch any repository outside those named. Cloning
-repositories into a run worktree, when a documented quality command does it so
-its checks can run, does not touch another repository; never commit, push, or
-open a pull request in those clones. Force-push is
+Authority: you may read anything, use the sandbox in full, run each repository's documented quality commands, create branches, commit, push, and open pull requests. The sandbox is the workspace that holds these checkouts. Switching commits, installing dependencies, starting its services and devices, and migrating, seeding, resetting or deleting its databases need no permission and are not deviations, whichever repository they belong to. You may not merge, deploy, or use shared or production data. Never commit, push, or open a pull request in a repository outside those named. Force-push is
 permitted only for the skill's existing lease-guarded corrective-rebase exception.
 The declared consensus-review capability's own fixer is the existing exception
 to the retained builder's sole-writer rule, only during its invocation.
@@ -70,8 +65,7 @@ Start at the first phase.
   requires one. The supervisor checks this, and creates them only when the
   sponsor directs. A `spike-orchestrate` run has no repository sub-issues,
   regardless of repository tracking.
-- Every repository in scope is on its default branch, clean, and synced; for a
-  corrective run, on the continued branch at the earlier run's head, clean.
+- Every repository in scope has a clean checkout. Its branch does not matter: the run checks out what it needs.
 - Every acceptance criterion that depends on deferred scope names those
   deferred items in the run issue body, or in the sub-issue that carries it:
   a verifier reads the issues, never the coordination records.
