@@ -100,7 +100,7 @@ missing-sub-issue checks below; use the Spike item directly.
 An issue has at most one parent. If attaching fails because an issue already has
 one, that parent is the run issue; do not create another.
 
-4. Once the home checks above pass, run the designated orchestrator's preflight against the run issue, using this supervisor's own toolchain port. Work through each failed check under "Readiness fixes and restart" below, then rerun preflight until it passes or a cause needs the sponsor's decision. Do not copy the orchestrator's readiness checks into this skill.
+4. Preflight may use the sandbox before kickoff; once the manager runs, leave its checkouts alone. Once the home checks above pass, run the designated orchestrator's preflight against the run issue, using this supervisor's own toolchain port. Work through each failed check under "Readiness fixes and restart" below, then rerun preflight until it passes or a cause needs the sponsor's decision. Do not copy the orchestrator's readiness checks into this skill.
 
 A corrective run continues a pull request an earlier run on the same run issue
 left open, and needs no merge first. The orchestrator's run-state contract

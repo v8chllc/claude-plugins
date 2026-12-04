@@ -14,6 +14,8 @@ also writes a commit, whose body carries the fix evidence.
 The run is always autonomous. There are no operator prompts and no interactive
 branches. It ends with exactly one terminal signal.
 
+Before each review, require an empty `git status --porcelain`. Otherwise stop and name the files. Report this stop as `ABORT` with reason `command_failed`.
+
 ## Success criteria
 
 - Three reviewer reports, each with a complete Evidence section.

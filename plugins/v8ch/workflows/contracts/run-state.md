@@ -22,7 +22,7 @@ A corrective run is a new `run_id` on the same run issue that continues a pull r
 
 - **Declared by the run issue.** A run is corrective only when the run issue's own text says this run continues an earlier run's pull requests. A kickoff, a comment, or an inference from open pull requests never makes it so. When an earlier run on the issue left a pull request open and unmerged and the run issue declares no continuation, readiness stops with `NEEDS_REFINEMENT`: whether to continue that pull request or open a second one is the sponsor's choice.
 - **Checked at readiness,** for each pull request continued. It is open and unmerged; a merged one makes this a next-part run, so stop with `NEEDS_REFINEMENT`. Its head equals the `head_sha` in the earlier run's terminal snapshot; a head that moved means another writer pushed, so stop `BLOCKED`, naming the commit.
-- **Checkout.** Each repository's checkout is on the continued branch at that head, clean, in place of the default branch.
+- **Checkout.** The run checks out the continued branch at that head in each repository's checkout, which must be clean.
 - **Record.** Each repository entry carries `continues`: `{"run_id": "<earlier run_id>", "head_sha": "<its snapshot head_sha>"}`, or `null` in a run that continues nothing. `branch` and `pull_request` name the continued ones from the run's first record. `baseline` is the merge base of the continued branch and the default branch, so review and verification cover the whole pull request, not only this run's commits. The earlier run's records, snapshot, and retrospective are its history and are never edited.
 - **Bringing the branch current.** When the default branch has moved and the pull request no longer merges cleanly, the builder brings the branch current before implementing. Where the profile's `merge_method` is `rebase`, it rebases the branch onto the default branch and pushes with `--force-with-lease=<branch>:<head_sha>`, the `head_sha` from `continues`. That push is the one force-push a run may make: only of the continued pull request's own branch, never a default branch, and only before this run's first review. Under any other merge method it merges the default branch in. The builder resolves a mechanical conflict, such as two version bumps to the same literal. A conflict whose resolution the acceptance criteria do not settle, because it would change behavior or choose between two rules, is a question for the sponsor, never the builder's call.
 - **Plan.** The plan covers every criterion of the run issue as it now reads, earlier and added alike, and names which ones the continued head already satisfies, citing the earlier run's result comment. Citing is not verification: verification checks every criterion again.
@@ -77,6 +77,17 @@ previous format.
 ## Run identifier
 
 One `run_id` per invocation: `<prefix>-<UTC YYYYMMDDTHHMMSSZ>`, such as `change-set-20260915T142530Z`. A correction after a terminal signal starts a new `run_id` and never edits an earlier record.
+
+## Sandbox
+
+A run works in its sandbox: the workspace that holds its repository checkouts, with their dependencies, env files, local services, databases and devices. Every role may use all of it without asking, and no such use is a deviation, whichever repository it belongs to. That includes switching commits, installing dependencies, using env files, starting services and devices, running local jobs, and migrating, seeding, resetting or deleting local databases.
+
+- **Limits.** Shared and production data stay off limits, and secrets are never published. Each repository has one writer. While roles share a checkout at the same time, none of them switches commits, installs dependencies or resets a database.
+- **Clean start.** A run needs an empty `git status --porcelain` in every checkout when it starts. Otherwise it stops and names the files. The branch does not matter: the run fetches and checks out what it needs. Changes the run made itself never stop it: it commits or discards them.
+- **Nothing is put back.** Each role checks out what it needs when it starts. No role returns a branch, dependencies or a database to an earlier state. A role that commits, or a review whose fixer may commit, starts on the branch, not detached.
+- **Checks.** A verifying or checking role checks out the exact commit, detached, in the repository's own checkout. It confirms the full SHA and an empty `git status --porcelain` before and after its checks. To run one commit's tests on another commit's code, it places the committed test files in the checkout, runs them and discards them.
+- **Setup first.** When a commit needs different dependencies or migrations, use the repository's documented setup. Record a check as unable to run only after that setup was tried in the sandbox.
+- **Isolated worktrees.** Create one, under the run scratch directory, only to break code on purpose, to use two commits at the same time, or for another stated reason the sandbox cannot do the check. Record the reason with the result.
 
 ## Run scratch directory
 

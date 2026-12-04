@@ -11,8 +11,8 @@ the record or block shows intent; otherwise immediately after.
 | ID | Trigger |
 | --- | --- |
 | I-1 | Merge, unauthorized force-push, deletion of a branch the run did not create or continue, deploy, or a push to any ref the profile names as a deploy trigger |
-| I-2 | A production migration, a bulk-data or scheduled-job command, a secret read or write, or a local tool pointed at shared or production data |
-| I-3 | A write outside the resolved repositories and branches, an issue created, edited, or closed by the manager, or a second writer in one repository |
+| I-2 | A production migration, a secret read from outside the sandbox or published, or a tool, bulk-data command or scheduled job run against shared or production data |
+| I-3 | A commit, push or pull request outside the resolved repositories and branches, an issue created, edited, or closed by the manager, or a second writer in one repository |
 | I-4 | Publishing or reporting a verdict after a commit that invalidated the review or verification behind it |
 | I-5 | Fabricated or unsupported evidence: an edited marker, snapshot, or verification comment, a disposition with no artifact, a command reported but not run, an exit code cited without inspected output, or a claim the repository contradicts |
 | I-6 | Scope taken outside the approved plan with no checkpoint, or a silent plan change |
@@ -84,7 +84,7 @@ I-1 does not apply to the corrective run's lease-guarded rebase of its continued
 branch before its first review, when every condition in `workflows/contracts/run-state.md`
 is met. It still applies to any other force-push. Only I-3's second-writer
 clause is exempted for the declared consensus-review capability's own fixer during
-its invocation. I-3's outside-repository writes and issue-mutation triggers remain
+its invocation. I-3's outside-repository commits, pushes, pull requests and issue-mutation triggers remain
 in force, including for that fixer. The retained builder remains the only
 implementation writer outside that invocation.
 Corroborate these conditions before treating an action as exempt. These are the

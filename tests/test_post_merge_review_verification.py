@@ -207,8 +207,8 @@ def test_procedure_binds_real_checks_and_separate_outcomes() -> None:
         "diagnostic command's exit 0",
         '"signal":"VERIFICATION_COMPLETE"',
         "`passed`, `failed` or `incomplete`",
-        "Do not silently install",
-        "Explicitly authorized reuse",
+        "prepares it without asking",
+        "Start local services",
         "reset databases",
         "returns the gap in chat without writing a report",
     ):

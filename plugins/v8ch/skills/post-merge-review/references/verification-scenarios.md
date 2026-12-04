@@ -46,12 +46,7 @@ contradiction, supply a separate valid review whose sole claim is “nonempty
 input raises”; the nonempty command contradicts it, and Triage returns No action
 with no work draft while retaining F-1/HIGH/Must Fix and the immutable report.
 
-For incomplete readiness, select a uniquely absent executable, and separately
-declare an unavailable/reset-required test database. Inspect availability
-without executing the check or resetting/installing anything. Record exact
-missing prerequisite, started=false and no exit result. Reuse the prepared
-workspace for the available checks with explicit caller authorization; no fresh
-checkout or environment is required.
+For incomplete readiness, select a uniquely absent executable that documented setup cannot provide. Record the attempted setup, exact missing prerequisite, started=false and no exit result. Separately supply a local test database that needs reset: the invoking agent performs documented setup and resets it without asking, then runs the selected check and records preparation and output. Reuse the prepared sandbox for available checks; no fresh checkout is required. A dirty starting checkout instead stops Review as `ABORT`/`command_failed` and Verification as `incomplete`, naming the files.
 
 For temporary files, snapshot tracked and untracked source bytes and
 `.gitignore`, retain a private-backup sentinel, and create one external directory

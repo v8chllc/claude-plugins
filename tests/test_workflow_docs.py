@@ -148,7 +148,7 @@ def test_chore_stop_review_and_final_head_contract(port: str) -> None:
     ) in overlay
     assert "closing-keyword rules" in manager
     assert "full diff" in manager and "stale references" in manager
-    assert "clean detached worktree" in manager
+    assert "Sandbox section" in manager
     assert "every `AC-n` check, every regression guard" in manager
     assert "every resolved profile quality command" in check
     assert "`verification_comment`" in overlay and "`check_comment`" in overlay
@@ -2903,7 +2903,7 @@ def test_chore_check_agent_owns_final_head_proof(port: str) -> None:
     assert "No judging verifier" in manager
     assert "identifiers only" in manager + contract
     assert "reads the criteria and commands from the issues" in manager
-    assert "clean detached worktree" in manager + contract
+    assert "Sandbox section" in manager + contract
     assert "`gh pr comment --body-file`" in contract
     assert "failed post or read-back stops `BLOCKED`" in manager
     assert "manager posts no evidence" in manager
@@ -2969,7 +2969,7 @@ def test_i4_feature_freeze_verify_and_head_change(port: str) -> None:
         "one fresh" in manager
         and "independent of every builder and reviewer" in manager
     )
-    assert "clean detached" in manager and "Regression Guard commands" in manager
+    assert "Sandbox section" in manager and "Regression Guard commands" in manager
     assert "Compare every live head" in manager
     assert "A test-only change outside this one automatic round" in manager
     assert "product-code change returns through review" in manager
@@ -3771,10 +3771,10 @@ def preflight_rule_clauses(port: str, artifact: str) -> dict[str, tuple[str, ...
             ),
             "AC-3": ("pass or fail with its reason", "then stop"),
             "AC-4": (
-                "A preflight writes nothing",
+                "A preflight publishes nothing",
                 (
-                    "no record, comment, board change, scratch directory, branch "
-                    "or pull request"
+                    "no record, comment, board change, run scratch directory, "
+                    "new branch or pull request"
                 ),
                 (
                     "Running a criterion's check in the repository's checkout is "
@@ -3796,26 +3796,11 @@ def preflight_rule_clauses(port: str, artifact: str) -> dict[str, tuple[str, ...
                         "a checkout not clean at that head is itself a failed check",
                         "fails at the baseline for its own reason",
                         "not because it matches nothing",
-                        (
-                            "a separate, already-existing clean checkout of the same "
-                            "repository at the default branch head"
-                        ),
-                        (
-                            "Resolve that checkout read-only with `git worktree list "
-                            "--porcelain`"
-                        ),
-                        (
-                            "Keep the continued checkout clean on its continued branch "
-                            "at the earlier snapshot's head, unchanged"
-                        ),
-                        (
-                            "If no such baseline checkout exists, report this baseline "
-                            "check as failed with that reason"
-                        ),
-                        (
-                            "never create a checkout, switch a branch or modify either "
-                            "checkout during preflight"
-                        ),
+                        "run the baseline check at the default branch head",
+                        "in the repository's own checkout under the Sandbox section",
+                        "then check out the continued branch at the "
+                        "earlier snapshot's head",
+                        "No second checkout is needed",
                         "does not replace the corrective run's merge-base baseline",
                     ),
                 }
@@ -4048,71 +4033,40 @@ def test_preflight_restart_archives_outputs_without_overwriting(
 
 @pytest.mark.parametrize("port", PREFLIGHT_PORTS)
 @pytest.mark.parametrize("workflow", ("chore", "change-set"))
-def test_preflight_corrective_baseline_uses_existing_checkout_read_only(
+def test_preflight_corrective_baseline_uses_own_checkout(
     port: str, workflow: str, tmp_path: Path
 ) -> None:
     skill = read(WORKSPACE_ROOT / port / f"skills/{workflow}-orchestrate/SKILL.md")
-    readiness = skill.split("1. **Readiness.**", 1)[1].split("2. **Resolve.**", 1)[0]
-    contract = read(
-        WORKSPACE_ROOT
-        / port
-        / f"skills/{workflow}-orchestrate/workflows/contracts/run-state.md"
-    )
+    contract = read(CONTRACTS_DIR / "run-state.md")
     assert (
-        "Each repository's checkout is on the continued branch at that head, clean"
-        in contract
-    )
+        "The run checks out the continued branch at that head in each "
+        "repository's checkout, which must be clean."
+    ) in contract
     assert_preflight_rule(skill, port, f"{workflow}-orchestrate/SKILL.md", "AC-9")
-    listing = re.search(r"Resolve that checkout read-only with `([^`]+)`", readiness)
-    status = re.search(r"clean status with `([^`]+)`", readiness)
-    assert listing and status
 
-    baseline_checkout = tmp_path / "baseline"
-    continued_checkout = tmp_path / "continued"
+    def git(*args: str) -> str:
+        return subprocess.check_output(["git", *args], cwd=tmp_path, text=True).strip()
 
-    def git(*args: str, cwd: Path = baseline_checkout) -> str:
-        return subprocess.check_output(["git", *args], cwd=cwd, text=True).strip()
-
-    baseline_checkout.mkdir()
     git("init", "-b", "main")
     git("config", "user.name", "Workflow Test")
     git("config", "user.email", "workflow-test@example.invalid")
-    (baseline_checkout / "criterion.txt").write_text("baseline")
+    (tmp_path / "criterion.txt").write_text("baseline")
     git("add", "criterion.txt")
     git("commit", "-m", "baseline")
-    default_head = git("rev-parse", "main")
-    git("worktree", "add", "-b", "continued", str(continued_checkout))
-    (continued_checkout / "criterion.txt").write_text("implemented")
-    git("add", "criterion.txt", cwd=continued_checkout)
-    git("commit", "-m", "continued head", cwd=continued_checkout)
-    continued_head = git("rev-parse", "HEAD", cwd=continued_checkout)
-    assert continued_head != default_head
-    refs_before = git("show-ref")
-    before_listing = git("worktree", "list", "--porcelain")
-
-    # Execute the documented discovery/status commands from the continued
-    # checkout, select the default-head worktree, and run a criterion there.
-    # Every operation after fixture setup is read-only; the continued HEAD and
-    # content stay distinct from baseline throughout.
-    discovered = subprocess.check_output(
-        listing.group(1).split(), cwd=continued_checkout, text=True
-    )
-    candidates = [
-        Path(block.splitlines()[0].removeprefix("worktree "))
-        for block in discovered.strip().split("\n\n")
-        if f"HEAD {default_head}\n" in block + "\n"
-    ]
-    assert candidates == [baseline_checkout.resolve()]
-    assert subprocess.check_output(status.group(1).split(), cwd=candidates[0]) == b""
-    criterion = ["git", "grep", "-q", "implemented", "--", "criterion.txt"]
-    assert subprocess.run(criterion, cwd=candidates[0]).returncode == 1
-    assert subprocess.run(criterion, cwd=continued_checkout).returncode == 0
-    assert git("rev-parse", "HEAD", cwd=continued_checkout) == continued_head
-    assert git("branch", "--show-current", cwd=continued_checkout) == "continued"
-    assert git("status", "--porcelain", cwd=continued_checkout) == ""
+    default_head = git("rev-parse", "HEAD")
+    git("switch", "-c", "continued")
+    (tmp_path / "criterion.txt").write_text("implemented")
+    git("commit", "-am", "continued head")
+    continued_head = git("rev-parse", "HEAD")
+    git("checkout", "--detach", default_head)
     assert git("status", "--porcelain") == ""
-    assert git("show-ref") == refs_before
-    assert git("worktree", "list", "--porcelain") == before_listing
+    criterion = ["git", "grep", "-q", "implemented", "--", "criterion.txt"]
+    assert subprocess.run(criterion, cwd=tmp_path).returncode == 1
+    git("checkout", "continued")
+    assert git("rev-parse", "HEAD") == continued_head
+    assert subprocess.run(criterion, cwd=tmp_path).returncode == 0
+    assert git("status", "--porcelain") == ""
+    assert len(git("worktree", "list", "--porcelain").split("worktree ")) == 2
 
 
 # PI-1: the promotion candidates state their integrations and stay self-contained.
