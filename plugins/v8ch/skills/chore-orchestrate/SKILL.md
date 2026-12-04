@@ -29,9 +29,7 @@ At resolve, reject `review_capability: coderabbit` with `DEPENDENCY_MISSING` bef
 
 ## Constraints and authority
 
-Use the sandbox in full without asking under the Sandbox section of `${CLAUDE_PLUGIN_ROOT}/workflows/contracts/run-state.md`.
-
-Safe actions, taken without asking: use the sandbox in full under the Sandbox section of `${CLAUDE_PLUGIN_ROOT}/workflows/contracts/run-state.md`; reading any file, running the profile's quality commands, running non-destructive git commands, creating branches and commits, pushing a working branch, opening a pull request, commenting on the run issue or a pull request, and moving the run issue's board status. Creating, editing, or closing an issue is not among them: the sponsor creates the run issue and every repository issue, and a run that needs one stops rather than creating it.
+Safe actions, taken without asking: using the sandbox in full under the Sandbox section of `${CLAUDE_PLUGIN_ROOT}/workflows/contracts/run-state.md`, reading any file, running the profile's quality commands, running non-destructive git commands, creating branches and commits, pushing a working branch, opening a pull request, commenting on the run issue or a pull request, and moving the run issue's board status. Creating, editing, or closing an issue is not among them: the sponsor creates the run issue and every repository issue, and a run that needs one stops rather than creating it.
 
 Actions requiring the sponsor: adding a repository to the run, taking work outside the issue-defined plan, resolving a merge conflict the acceptance criteria do not settle, and any action the profile marks `checkpointed`. Under `checkpointed`, get sponsor approval of the issue-defined scope before implementation; this is no plan acceptance.
 
