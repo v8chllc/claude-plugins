@@ -80,12 +80,12 @@ One `run_id` per invocation: `<prefix>-<UTC YYYYMMDDTHHMMSSZ>`, such as `change-
 
 ## Run scratch directory
 
-Every file a run writes outside its repositories' checkouts lives in one directory, `${TMPDIR:-/tmp}/<run_id>/`: the prepared plan file, comment bodies written for `--body-file`, check scripts and their output, and any baseline or scratch checkout. Nothing a run writes goes anywhere else outside a checkout, so one removal leaves nothing behind.
+Every temporary file a run writes lives in one directory, `.local/runs/<run_id>/`, under the directory the manager's session starts in: the prepared plan file, comment bodies written for `--body-file`, check scripts and their output, and any baseline or scratch checkout. No temporary file goes anywhere else, so one removal leaves nothing behind.
 
-- The manager creates it at resolve with `mkdir -p -m 700 "${TMPDIR:-/tmp}/<run_id>"`, and gives its path to every agent and skill the run dispatches. A resuming manager derives the same path from the `run_id`, and creates it again if it is gone.
-- An agent writes its temporary files only there, in a subdirectory named for its role and round, such as `verify-1/`. It never writes them inside a checkout, and never removes the directory.
+- The manager creates it at readiness, once the run's home is confirmed and before it posts anything, with `mkdir -p -m 700 ".local/runs/<run_id>"`, then `printf '*\n' > ".local/runs/<run_id>/.gitignore"`, so no repository reports the run's files as changes. It gives the directory's absolute path to every agent and skill the run dispatches. A resuming manager derives the same path from the `run_id` and the same starting directory, and creates it again if it is gone.
+- An agent writes its temporary files only there, in a subdirectory named for its role and round, such as `verify-1/`. It never writes them to a checkout's tracked files, and never removes the directory. A baseline or scratch checkout there is always a Git worktree or clone, never a plain copy of files: tools that honor `.gitignore` skip a plain copy and report success with nothing checked.
 - Published text never names the directory's absolute path. Cite a scratch file by its path inside the directory, such as `verify-1/checks.py`, and publish its content wherever a reader needs to re-run it.
-- The manager removes the directory once, after the retrospective is posted, on every terminal path that created it: `rm -r -- "${TMPDIR:-/tmp}/<run_id>"`, then `git -C <checkout> worktree prune` in each repository checkout, so no worktree stays registered there. A file removed sooner, such as the prepared plan file, is removed with `rm -- <file>`.
+- The manager removes the directory once, after the retrospective is posted, on every terminal path that created it: `rm -r -- ".local/runs/<run_id>"` from the same starting directory, then `git -C <checkout> worktree prune` in each repository checkout, so no worktree stays registered there. A file removed sooner, such as the prepared plan file, is removed with `rm -- <file>`.
 - Never remove with `-f`, `--force`, or a short-flag group that contains `f`, such as `-rf`. Codex refuses a forced `rm` when approvals are off, as they are for a headless manager, so a run that relies on one leaves its files behind.
 
 ## Coordination record

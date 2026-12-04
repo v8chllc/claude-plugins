@@ -2431,7 +2431,7 @@ def test_review_handoff_keeps_supervisor_filing_separate(path: Path) -> None:
     assert "sponsor handles it when no supervisor is present" in text
 
 
-# A run writes every file outside its checkouts to one scratch directory and
+# A run writes every temporary file to one self-ignoring scratch directory and
 # removes it once, at the end. Runs used to scatter comment bodies, scripts, and
 # baseline checkouts across /tmp with no removal rule, and a Codex manager's
 # `rm -f` of the plan file was refused: Codex forbids a forced `rm` when
@@ -2448,14 +2448,23 @@ def scratch_section() -> str:
 def test_run_state_defines_one_run_scratch_directory() -> None:
     section = scratch_section()
     for term in (
-        "`${TMPDIR:-/tmp}/<run_id>/`",
-        '`mkdir -p -m 700 "${TMPDIR:-/tmp}/<run_id>"`',
-        "gives its path to every agent and skill the run dispatches",
+        "`.local/runs/<run_id>/`",
+        "under the directory the manager's session starts in",
+        '`mkdir -p -m 700 ".local/runs/<run_id>"`',
+        "`printf '*\\n' > \".local/runs/<run_id>/.gitignore\"`",
+        "creates it at readiness, once the run's home is confirmed",
+        "before it posts anything",
+        "gives the directory's absolute path to every agent and skill "
+        "the run dispatches",
         "A resuming manager derives the same path from the `run_id`",
-        "never writes them inside a checkout, and never removes the directory",
+        "and the same starting directory",
+        "never writes them to a checkout's tracked files",
+        "and never removes the directory",
+        "always a Git worktree or clone, never a plain copy of files",
+        "tools that honor `.gitignore` skip a plain copy",
         "Published text never names the directory's absolute path",
         "after the retrospective is posted, on every terminal path that created it",
-        '`rm -r -- "${TMPDIR:-/tmp}/<run_id>"`',
+        '`rm -r -- ".local/runs/<run_id>"` from the same starting directory',
         "`git -C <checkout> worktree prune`",
         "`rm -- <file>`",
         "Never remove with `-f`, `--force`, or a short-flag group that contains `f`",
@@ -2464,14 +2473,32 @@ def test_run_state_defines_one_run_scratch_directory() -> None:
         assert term in section, f"the run scratch rule omits: {term}"
 
 
-@pytest.mark.parametrize("skill", CHORE_SKILLS + FEATURE_SKILLS, ids=rel)
+@pytest.mark.parametrize(
+    "skill",
+    [
+        WORKSPACE_ROOT / f"skills/{workflow}-orchestrate/SKILL.md"
+        for workflow in ("change-set", "chore", "feature", "spike")
+    ],
+    ids=rel,
+)
 def test_orchestrators_create_and_remove_the_run_scratch_directory(
     skill: Path,
 ) -> None:
+    readiness = workflow_step(skill, "Readiness")
+    assert (
+        "Once the home is confirmed, first create the run scratch directory"
+        in readiness
+    )
+    assert "every agent and skill this run dispatches is given its path" in readiness
     resolve = workflow_step(skill, "Resolve")
-    assert "Then create the run scratch directory" in resolve
-    assert "every agent and skill this run dispatches is given its path" in resolve
+    assert not re.search(r"create the (shared )?run scratch directory", resolve)
     retrospective = workflow_step(skill, "Retrospective")
+    if skill.parent.name == "chore-orchestrate":
+        assert "Remove scratch afterward as" in retrospective
+        return
+    if skill.parent.name == "spike-orchestrate":
+        assert "Remove run scratch afterward under the shared rules" in retrospective
+        return
     assert re.search(
         r"After the retrospective, remove the run scratch directory as "
         r"`[^`]*workflows/contracts/run-state\.md` defines",

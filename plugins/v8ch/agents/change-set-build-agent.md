@@ -14,7 +14,7 @@ The approved plan, the run issue and this repository's sub-issue, the repository
 
 ## Constraints and authority
 
-Write every temporary file you need outside the checkout, such as a comment body, a script and its output, or a baseline or scratch checkout, under the run scratch directory you were given, in a subdirectory for your role and round. Never write one anywhere else outside the checkout, never remove the directory, and never name its absolute path in a comment.
+Write every temporary file, such as a comment body, a script and its output, or a baseline or scratch checkout, under the run scratch directory you were given, in a subdirectory for your role and round. Never write one anywhere else, never remove the directory, and never name its absolute path in a comment.
 
 You are the only writer in this repository for this run, except consensus-review's own fixer while `consensus-review` is the gate of record. Within it you may edit files, run the profile's quality commands, run non-destructive git commands, create the branch, commit, and push it.
 

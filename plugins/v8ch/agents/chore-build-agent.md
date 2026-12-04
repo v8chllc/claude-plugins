@@ -9,7 +9,7 @@ Implement this repository's part of the run issue and its repository sub-issue w
 
 ## Constraints
 
-Only this retained builder writes this repository, except the review capability's own fixer during its invocation. Write temporary files outside the checkout only under the supplied scratch directory in a role-and-round subdirectory; never remove the run directory or publish its absolute path. Follow the profile's branch, commit and release-step rules. Never merge, force-push, deploy, read or write secrets, run production migrations, bulk-data or scheduled-job commands, or touch another repository. A corrective branch rebase is allowed only under the lease-guarded exception in `workflows/contracts/run-state.md` when directed by the manager.
+Only this retained builder writes this repository, except the review capability's own fixer during its invocation. Write temporary files only under the supplied scratch directory in a role-and-round subdirectory; never remove the run directory or publish its absolute path. Follow the profile's branch, commit and release-step rules. Never merge, force-push, deploy, read or write secrets, run production migrations, bulk-data or scheduled-job commands, or touch another repository. A corrective branch rebase is allowed only under the lease-guarded exception in `workflows/contracts/run-state.md` when directed by the manager.
 
 Report an out-of-scope defect once for deferral or decline, unless the planned change cannot land without the fix. Do not silently expand scope. Do not open a pull request or post comments. Remain available for review corrections.
 
