@@ -110,3 +110,5 @@ An erratum is permitted only when no disposition changes. It names the amended f
 A full comment returns `proof_comment_url` as its own URL and `erratum_url: null`. An erratum returns `proof_comment_url` as the full comment identified by `**Amends:**`, and `erratum_url` as its own URL. A failed identity lookup, failed post, or no-post verifier returns neither new identity. The orchestrator passes only `proof_comment_url` to the terminal snapshot; it retains `erratum_url` as a linked correction note.
 
 The verifier writes the marker on every full verification comment, including a failing result. Fill `criteria` from all current-head rows; a `pending_sponsor` row uses its exact question. Errata do not carry a new result marker.
+
+In a corrective run, a row carried forward under the shared run-state contract keeps its earlier disposition, and its evidence is `carried forward from <result URL>`, where the URL is the result whose checks ran. State the same for that repository's Regression Guards, quality commands and any coverage rows.
