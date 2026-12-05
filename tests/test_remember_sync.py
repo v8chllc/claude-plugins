@@ -302,6 +302,8 @@ def test_merge_github_with_rewritten_commit(repo: Repo, host_delete: bool) -> No
         "gh",
         "pr",
         "merge",
+        "--repo",
+        repo.git("remote", "get-url", "origin"),
         URL,
         "--match-head-commit",
         pushed,
@@ -400,6 +402,8 @@ def test_merge_gitlab(repo: Repo) -> None:
         "glab",
         "mr",
         "merge",
+        "--repo",
+        str(remote),
         "42",
         "--yes",
         "--auto-merge=false",
@@ -524,3 +528,29 @@ def test_allowed_staged_rename(repo: Repo) -> None:
     }
     assert (repo.root / "CLAUDE.md").exists()
     assert not (repo.root / "AGENTS.md").exists()
+
+
+@pytest.mark.parametrize("host", ["github", "gitlab"])
+def test_merge_with_upstream_uses_origin(repo: Repo, host: str) -> None:
+    if host == "gitlab":
+        remote = repo.root.parent / "gitlab.example.com.git"
+        remote.symlink_to(repo.origin, target_is_directory=True)
+        repo.git("remote", "set-url", "origin", str(remote))
+        repo.env["REQUEST_URL"] = GL_URL
+    repo.git("remote", "add", "upstream", f"https://{host}.com/other/upstream.git")
+    origin = repo.git("remote", "get-url", "origin")
+    repo.pending()
+    result = repo.sync("--merge")
+    assert result.returncode == 0, result.stderr
+    calls = repo.calls()
+    expected = (
+        [["gh", "pr", "create"], ["gh", "repo", "view"], ["gh", "pr", "merge"]]
+        if host == "github"
+        else [["glab", "mr", "create"], ["glab", "mr", "merge"]]
+    )
+    assert [call[:3] for call in calls] == expected
+    for call in calls:
+        if call[:3] == ["gh", "repo", "view"]:
+            assert call[3] == origin
+        else:
+            assert call[call.index("--repo") + 1] == origin
