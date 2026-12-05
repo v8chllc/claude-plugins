@@ -61,7 +61,7 @@ def allowed(path: str) -> bool:
     )
 
 
-def prepare(root: Path) -> tuple[Path, list[str], str, str]:
+def prepare(root: Path) -> tuple[Path, list[str], str, str, str]:
     if not root.is_dir():
         raise SyncError("Not a Git repository.")
     inside = git(root, "rev-parse", "--is-inside-work-tree", check=False)
@@ -97,16 +97,20 @@ def prepare(root: Path) -> tuple[Path, list[str], str, str]:
             f"Refusing to sync: {default_branch} cannot be updated from origin "
             "without conflicts."
         )
-    return root, paths, default_branch, host
+    return root, paths, default_branch, host, origin
 
 
-def open_request(root: Path, host: str, branch: str, default: str, body: str) -> str:
+def open_request(
+    root: Path, host: str, origin: str, branch: str, default: str, body: str
+) -> str:
     if host == "github":
         result = command(
             root,
             "gh",
             "pr",
             "create",
+            "--repo",
+            origin,
             "--base",
             default,
             "--head",
@@ -122,6 +126,8 @@ def open_request(root: Path, host: str, branch: str, default: str, body: str) ->
             "glab",
             "mr",
             "create",
+            "--repo",
+            origin,
             "--source-branch",
             branch,
             "--target-branch",
@@ -138,7 +144,7 @@ def open_request(root: Path, host: str, branch: str, default: str, body: str) ->
     return urls[-1]
 
 
-def merge_request(root: Path, host: str, url: str, sha: str) -> None:
+def merge_request(root: Path, host: str, origin: str, url: str, sha: str) -> None:
     if host == "github":
         settings = json.loads(
             command(
@@ -146,6 +152,7 @@ def merge_request(root: Path, host: str, url: str, sha: str) -> None:
                 "gh",
                 "repo",
                 "view",
+                origin,
                 "--json",
                 "rebaseMergeAllowed,squashMergeAllowed,mergeCommitAllowed",
             ).stdout
@@ -163,6 +170,8 @@ def merge_request(root: Path, host: str, url: str, sha: str) -> None:
             "gh",
             "pr",
             "merge",
+            "--repo",
+            origin,
             url,
             "--match-head-commit",
             sha,
@@ -176,6 +185,8 @@ def merge_request(root: Path, host: str, url: str, sha: str) -> None:
             "glab",
             "mr",
             "merge",
+            "--repo",
+            origin,
             iid,
             "--yes",
             "--auto-merge=false",
@@ -188,7 +199,7 @@ def merge_request(root: Path, host: str, url: str, sha: str) -> None:
 
 
 def sync(root: Path, merge: bool) -> None:
-    root, paths, default, host = prepare(root)
+    root, paths, default, host, origin = prepare(root)
     branch = f"chore/memory-sync-{datetime.now(UTC):%Y%m%dT%H%M%SZ}"
     git(root, "switch", "-c", branch)
     # Stage only the checked paths: another session may have written files since.
@@ -198,11 +209,11 @@ def sync(root: Path, merge: bool) -> None:
     git(root, "commit", "-m", SUBJECT, "-m", body)
     sha = git(root, "rev-parse", "HEAD").stdout.strip()
     git(root, "push", "--set-upstream", "origin", branch)
-    url = open_request(root, host, branch, default, body)
+    url = open_request(root, host, origin, branch, default, body)
     if not merge:
         print(f"Opened {url}")
         return
-    merge_request(root, host, url, sha)
+    merge_request(root, host, origin, url, sha)
     git(root, "fetch", "origin")
     remote = f"origin/{default}"
     if git(root, "diff", "--quiet", sha, remote, "--", *paths, check=False).returncode:
