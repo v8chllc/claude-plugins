@@ -60,7 +60,7 @@ related: []
 
 ## Evidence Statement
 
-- AC-<n> (changed): <Existing tests or journeys superseded by this criterion; or say none exist and a test is added. Write `None` when no criterion is (changed).>
+- AC-<n> (changed): <Existing tests or journeys superseded by this criterion (deleted, or whose assertion becomes false for its existing input); or say none exist and a test is added. Write `None` when no criterion is (changed).>
 
 ## Test and Evidence Plan
 

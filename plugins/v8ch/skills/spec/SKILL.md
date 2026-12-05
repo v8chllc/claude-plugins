@@ -205,10 +205,13 @@ Every generated document uses these rules:
   or inspection. For a sponsor-judged criterion, name the paired `AC-n` and
   inspection of reachability; no check decides the sponsor's question. Name the
   kind, not the test design. The plan enumerates every criterion by its identifier.
-- **Feature and change-set evidence statement**: list by `AC-n` the existing
-  tests or journeys each `(changed)` criterion supersedes. If none exist, say
-  so and state that a test is added. Write `None` when there is no `(changed)`
-  criterion. Do not list tests that must be retained as guards.
+- **Feature and change-set evidence statement**: list by `AC-n` the existing tests or
+  journeys each `(changed)` criterion supersedes. A superseded test is an existing test
+  that the change deletes, or whose assertion becomes false for its existing input. An
+  existing test the change edits so that it still holds for its existing input is a
+  modified test, not a superseded one. Do not list modified tests. If none exist, say so
+  and state that a test is added. Write `None` when there is no `(changed)` criterion.
+  Do not list tests that must be retained as guards.
 - **Decision and rule placement**: cite sponsor decisions and governing-doc rules in `## Source and Evidence`; make either an acceptance criterion only when it is an outcome to verify
 - **Open questions**: record every unresolved decision that materially affects implementation in the final `## Open Questions` section. Write `None` when there is no such decision. An item moves to Ready only when its `## Open Questions` section reads `None`.
 - **Agent instructions**: constrain implementation to the spec, non-goals, acceptance criteria, and route evidence
