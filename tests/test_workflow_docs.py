@@ -1406,7 +1406,7 @@ def test_p2_the_verifier_still_reads_no_coordination_record(agent: Path) -> None
     baseline. Passing `run_id` must not become a reason to read the records."""
     assert (
         "Do not read the builder's report, the plan comments, or the coordination "
-        "records." in read(agent)
+        "records" in read(agent)
     )
 
 
@@ -4307,6 +4307,109 @@ def test_named_child_precedence_and_provenance_do_not_drift(port: str) -> None:
             assert "named child block" in text and "default child block" in text
             assert "resolved-profile prose" in text
             assert "owner/repo" in text
+
+
+def test_corrective_verification_replacements_cover_inputs_and_checks() -> None:
+    state = read(RUN_STATE)
+    feature = read(WORKSPACE_ROOT / "skills/feature-orchestrate/SKILL.md")
+    change_set = read(SKILL)
+    verifier = read(WORKSPACE_ROOT / "agents/change-set-verify-agent.md")
+    base = read(CONTRACTS_DIR / "verification-base.md")
+    for old in (
+        "verification checks every criterion again",
+        "Verification is never carried over",
+        "every criterion is checked again",
+    ):
+        assert old not in state + feature
+    assert "verification still covers every criterion" in state
+    assert "apart from a result carried forward for an unchanged repository" in feature
+    assert "also give it each repository's latest result comment URL" in feature
+    assert "also pass this repository's latest verification comment URL" in change_set
+    assert "also the repository's latest verification comment URL" in verifier
+    assert "baseline SHA recorded for that run" in feature + change_set + verifier
+    assert (
+        "except in a result carried forward under the shared run-state contract"
+        in verifier
+    )
+    assert "except, in a corrective run, the baseline recorded" in verifier
+    assert "unless its row is carried forward" in base
+    assert (
+        "never carry forward an earlier `pending_sponsor` disposition without its pair."
+        in base
+    )
+
+
+def test_corrective_verification_eligibility_and_joint_boundary() -> None:
+    corrective = read(RUN_STATE).split("## Corrective run\n", 1)[1].split("\n## ", 1)[0]
+    bullets = corrective.splitlines()
+    review_index = next(
+        i
+        for i, line in enumerate(bullets)
+        if line.startswith("- **Review and verification.**")
+    )
+    rule = bullets[review_index + 1]
+    assert rule.startswith("- **Verification carried forward.**")
+    for phrase in (
+        "In a corrective `feature-orchestrate` or `change-set-orchestrate` run",
+        "the fresh verifier carries forward a repository's latest verification result",
+        "the one whose URL the manager passed",
+        "the repository's current head equals the head that result names",
+        "its baseline equals the baseline recorded for that result's run",
+        "its repository issue body is unchanged since that result was posted",
+        "that result's outcome is `pass`",
+        (
+            "does not rerun that repository's own criteria, "
+            "Regression Guards or quality commands"
+        ),
+        "Joint criteria are always verified anew: every criterion on the run issue",
+        (
+            "every criterion that names, or whose check runs against, "
+            "more than one participating repository"
+        ),
+        (
+            "A sponsor-judged row is carried forward only together "
+            "with its paired criterion"
+        ),
+        "A repository that misses any condition is verified in full",
+        "still posts a new result comment",
+        "with a row for every criterion",
+        "the current complete frozen map",
+        "links the result whose checks actually ran",
+        "`chore-orchestrate` carries nothing forward.",
+    ):
+        assert phrase in rule
+
+
+def test_corrective_verifiers_prioritize_reuse_and_attribute_results() -> None:
+    paragraph_start = (
+        "In a corrective run, first decide whether each repository you verify"
+    )
+    for path, following in (
+        (WORKSPACE_ROOT / "agents/feature-verify-agent.md", "Post the result under"),
+        (
+            WORKSPACE_ROOT / "agents/change-set-verify-agent.md",
+            "1. Confirm the checkout",
+        ),
+    ):
+        text = read(path)
+        paragraph = text.split(paragraph_start, 1)[1].split("\n\n", 1)[0]
+        assert "Confirm every condition yourself" in paragraph
+        assert "do not accept the manager's statement that nothing changed" in paragraph
+        assert "run only the joint criteria for that repository" in paragraph
+        assert "This takes precedence over any instruction here" in paragraph
+        assert text.index(paragraph_start) < text.index(following)
+        if "change-set" in path.name:
+            assert text.split("## Method\n\n", 1)[1].startswith(paragraph_start)
+    for path in (
+        WORKSPACE_ROOT / "skills/feature-orchestrate/references/result-comment.md",
+        VERIFICATION_COMMENT,
+    ):
+        last = read(path).strip().split("\n\n")[-1]
+        assert last.startswith("In a corrective run, a row carried forward")
+        assert "keeps its earlier disposition" in last
+        assert "carried forward from <result URL>" in last
+        assert "the result whose checks ran" in last
+        assert "Regression Guards, quality commands and any coverage rows" in last
 
 
 @pytest.mark.parametrize(
