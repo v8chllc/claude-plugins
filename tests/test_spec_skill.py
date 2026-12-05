@@ -638,3 +638,25 @@ def test_spec_length_mutations(case: str, inserted_rule: str) -> None:
     with pytest.raises(AssertionError):
         _assert_no_hard_word_cap(mutated)
         _assert_sizes_specs_to_the_work(mutated)
+
+
+def test_evidence_statement_defines_superseded_tests() -> None:
+    skill = _flat(SKILL.read_text(encoding="utf-8"))
+    assert (
+        "each `(changed)` criterion supersedes. A superseded test is an existing test "
+        "that the change deletes, or whose assertion becomes false for its existing "
+        "input. An existing test the change edits so that it still holds for its "
+        "existing input is a modified test, not a superseded one. Do not list "
+        "modified tests. "
+    ).strip() in skill
+
+
+@pytest.mark.parametrize("route", ("feature", "change-set"))
+def test_evidence_statement_placeholder_defines_superseded_tests(route: str) -> None:
+    statement = _section_body(
+        TEMPLATES[route].read_text(encoding="utf-8"), "## Evidence Statement"
+    )
+    assert (
+        "Existing tests or journeys superseded by this criterion "
+        "(deleted, or whose assertion becomes false for its existing input)"
+    ) in _flat(statement)

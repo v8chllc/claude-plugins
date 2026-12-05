@@ -27,6 +27,29 @@ For each criterion, report the four coverage kinds below with their dispositions
 | `superseded-frozen` | Old tests the spec names as superseded, on frozen code | at least one fails | `gap` |
 | `superseded-old` | Those old tests on old code | pass | `not_verified` |
 
+A superseded test is an existing test that the change deletes, or whose assertion
+becomes false for its existing input. An existing test the change edits so that it still
+holds for its existing input is a modified test, not a superseded one. A modified test's
+counterpart is the test with the same file path and the same test name at the frozen
+head; a renamed or moved test has no counterpart. When every old test the spec names as
+superseded for a criterion has a counterpart with a case that fails on old code in that
+criterion's `old-code-tests` row, `superseded-frozen` is `skipped` with the reason
+`modified counterpart fails on old code`. Otherwise the row applies as the table states.
+
+A legacy guard case is a case of a modified test whose input is the input the test's
+baseline version reads, unchanged at the frozen head. Legacy guard cases are not mapped
+to the criterion for `old-code-tests`; they still run in `frozen-tests`, and the
+`old-code-tests` row's evidence names each case it excludes. A criterion whose only
+mapped cases are legacy guard cases is a `gap` in `old-code-tests`.
+
+A preservation case is a case of a new test that restores an assertion of a deleted old
+test, where that assertion still holds at the frozen head. It is not mapped to the
+criterion for `old-code-tests` when it passes on old code and fails at the frozen head
+once the behavior it guards is broken in a scratch worktree. It still runs in
+`frozen-tests`, and the `old-code-tests` row's evidence names the case, the deleted test
+and the failing mutation. When no other mapped test case or command for the criterion
+fails on old code, `old-code-tests` is a `gap`.
+
 When a new or modified test suite cannot load on old code only because it imports modules the change adds, each of its mapped test cases counts as failing on old code; any other load failure on old code leaves the second row `not_verified`. A retained, unmodified old test is outside the second row. A purely new test has no old version; a purely additive criterion names no old test, so the last two rows are skipped. A deleted test is an old test without a new counterpart: its old version should fail on frozen code or deletion removed unchanged coverage (`gap`). If a run cannot happen, such as a journey on old code, mark that row `not_verified`. Report each applicable row and locator, including skips with their reason.
 
 ## Outcome and repair
