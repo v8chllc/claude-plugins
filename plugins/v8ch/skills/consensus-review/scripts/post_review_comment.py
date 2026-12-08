@@ -19,6 +19,7 @@ docstring.
 from __future__ import annotations
 
 import argparse
+import re
 import shutil
 import subprocess
 import sys
@@ -210,8 +211,28 @@ def build_comment_body(
     return f"{render_metadata_block(metadata)}\n\n{body}"
 
 
-def post_comment_github(pr_number: int, body: str, repo_dir: str | Path = ".") -> None:
-    """Post a comment to a GitHub PR."""
+def post_comment_github(
+    pr_number: int,
+    body: str,
+    repo_dir: str | Path = ".",
+    *,
+    github_pr_url: str | None,
+) -> None:
+    """Post to the exact GitHub PR selected for review."""
+    target = re.fullmatch(
+        r"https://([a-zA-Z0-9][a-zA-Z0-9.-]*(?::[0-9]+)?)/"
+        r"([a-zA-Z0-9_-]+/[a-zA-Z0-9_.-]+)/pull/([1-9][0-9]*)",
+        github_pr_url or "",
+    )
+    if (
+        target is None
+        or target[3] != str(pr_number)
+        or target[2].split("/")[1] in {".", ".."}
+    ):
+        raise ContractError(
+            "--github-pr-url must be the selected GitHub PR URL and match --pr-number"
+        )
+    host, repository, _ = target.groups()
     if not GH:
         raise FileNotFoundError("gh executable not found in PATH")
     subprocess.run(
@@ -220,7 +241,9 @@ def post_comment_github(pr_number: int, body: str, repo_dir: str | Path = ".") -
             "api",
             "--method",
             "POST",
-            "repos/{owner}/{repo}/issues/" + f"{pr_number}/comments",
+            "--hostname",
+            host,
+            f"repos/{repository}/issues/{pr_number}/comments",
             "-f",
             f"body={body}",
             "--jq",
@@ -243,13 +266,20 @@ def post_comment_gitlab(pr_number: int, body: str, repo_dir: str | Path = ".") -
 
 
 def post_comment(
-    pr_number: int, body: str, *, platform: str, repo_dir: str | Path = "."
+    pr_number: int,
+    body: str,
+    *,
+    platform: str,
+    repo_dir: str | Path = ".",
+    github_pr_url: str | None = None,
 ) -> None:
     """Post the rendered comment to the selected platform."""
     if platform == "gitlab":
         post_comment_gitlab(pr_number, body, repo_dir=repo_dir)
     else:
-        post_comment_github(pr_number, body, repo_dir=repo_dir)
+        post_comment_github(
+            pr_number, body, repo_dir=repo_dir, github_pr_url=github_pr_url
+        )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -259,6 +289,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--pr-number", type=int, required=True, help="PR/MR number to comment on"
+    )
+    parser.add_argument(
+        "--github-pr-url", help="Canonical URL of the selected GitHub pull request"
     )
     parser.add_argument(
         "--comment-type",
@@ -363,8 +396,14 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     try:
-        post_comment(args.pr_number, body, platform=platform, repo_dir=args.repo_dir)
-    except FileNotFoundError as error:
+        post_comment(
+            args.pr_number,
+            body,
+            platform=platform,
+            repo_dir=args.repo_dir,
+            github_pr_url=args.github_pr_url,
+        )
+    except (ContractError, FileNotFoundError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
     except subprocess.CalledProcessError as error:

@@ -57,7 +57,9 @@ Before each review, require an empty `git status --porcelain`. Otherwise stop an
    number. Fetch with `gh pr diff <number>` or `glab mr diff <number>`, reading
    `DEV_SEC_OPS_PLATFORM` from `.env` at the repository root. Before anything
    else, confirm local `HEAD` equals the PR/MR head SHA. On a mismatch, emit
-   `ABORT` with `reason` `head_mismatch` and stop.
+   `ABORT` with `reason` `head_mismatch` and stop. For GitHub, keep the
+   canonical PR `url` from the same `gh pr view <number> --json url,headRefOid`
+   result used to confirm the head.
 
 If the resolved PR/MR scope is empty, emit `NO_DIFF` and stop.
 
@@ -178,7 +180,8 @@ prompt. Agents do not receive skill variables.
      report, the PR/MR number, the cycle, the status, the score, the delegation
      mode, the plan source, the deferred source, the reviewed SHA, the scope
      basis, the blast-radius counts, the repository directory, `${CLAUDE_SKILL_DIR}`, and a scratch
-     directory. Hand over the scope basis exactly as `recover_context.py`
+     directory. For GitHub, pass the canonical URL retained from the head check.
+     Hand over the scope basis exactly as `recover_context.py`
      printed it in `RECOVERED_CONTEXT` and the reviewed SHA exactly as
      `git rev-parse HEAD` printed it in step 3: do not reformat, abbreviate, or
      add characters to either value. Capture the comment URL. If posting fails,

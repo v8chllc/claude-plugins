@@ -80,6 +80,8 @@ def base_args(review_file: Path, summary_file: Path, **overrides: str) -> list[s
     args = [
         "--pr-number",
         "7",
+        "--github-pr-url",
+        "https://github.example/team/project/pull/7",
         "--review-file",
         str(review_file),
         "--summary-file",
@@ -101,13 +103,20 @@ def capture_posts(module: ModuleType, monkeypatch: pytest.MonkeyPatch) -> list[d
     posted: list[dict[str, Any]] = []
 
     def record(platform: str):
-        def fake(pr_number: int, body: str, repo_dir: str = ".") -> None:
+        def fake(
+            pr_number: int,
+            body: str,
+            repo_dir: str = ".",
+            *,
+            github_pr_url: str | None = None,
+        ) -> None:
             posted.append(
                 {
                     "platform": platform,
                     "pr_number": pr_number,
                     "body": body,
                     "repo_dir": repo_dir,
+                    "github_pr_url": github_pr_url,
                 }
             )
 
@@ -295,6 +304,7 @@ def test_main_posts_to_github_by_default(
     assert len(posted) == 1
     assert posted[0]["platform"] == "github"
     assert posted[0]["pr_number"] == 7
+    assert posted[0]["github_pr_url"] == "https://github.example/team/project/pull/7"
     assert '"schema_version":3' in posted[0]["body"]
 
 
@@ -317,9 +327,10 @@ def test_main_posts_to_gitlab_when_the_env_file_selects_it(
     (tmp_path / ".env").write_text("DEV_SEC_OPS_PLATFORM=gitlab\n", encoding="utf-8")
     posted = capture_posts(module, monkeypatch)
 
-    exit_code = module.main(
-        base_args(review_file, summary_file) + ["--repo-dir", str(tmp_path)]
-    )
+    args = base_args(review_file, summary_file)
+    index = args.index("--github-pr-url")
+    del args[index : index + 2]
+    exit_code = module.main(args + ["--repo-dir", str(tmp_path)])
 
     assert exit_code == 0
     assert posted[0]["platform"] == "gitlab"
@@ -416,7 +427,13 @@ def test_main_reports_a_failed_post(
     module = load_post_review_comment()
     review_file, summary_file = write_inputs(tmp_path)
 
-    def fail(pr_number: int, body: str, repo_dir: str = ".") -> None:
+    def fail(
+        pr_number: int,
+        body: str,
+        repo_dir: str = ".",
+        *,
+        github_pr_url: str | None,
+    ) -> None:
         raise subprocess.CalledProcessError(1, ["gh"])
 
     monkeypatch.setattr(module, "post_comment_github", fail)
@@ -442,7 +459,12 @@ def test_github_and_gitlab_transports_shell_out_to_their_clients(
     monkeypatch.setattr(module, "GH", "/usr/bin/gh")
     monkeypatch.setattr(module, "GLAB", "/usr/bin/glab")
 
-    module.post_comment_github(7, "body", repo_dir=".")
+    module.post_comment_github(
+        7,
+        "body",
+        repo_dir=".",
+        github_pr_url="https://enterprise.example/selected/repo/pull/7",
+    )
     module.post_comment_gitlab(4, "body", repo_dir=".")
 
     assert calls[0] == [
@@ -450,13 +472,41 @@ def test_github_and_gitlab_transports_shell_out_to_their_clients(
         "api",
         "--method",
         "POST",
-        "repos/{owner}/{repo}/issues/7/comments",
+        "--hostname",
+        "enterprise.example",
+        "repos/selected/repo/issues/7/comments",
         "-f",
         "body=body",
         "--jq",
         ".html_url",
     ]
     assert calls[1] == ["/usr/bin/glab", "mr", "note", "4", "--message", "body"]
+
+
+@pytest.mark.parametrize(
+    "url", [None, "https://enterprise.example/selected/repo/pull/8"]
+)
+def test_main_rejects_a_missing_or_mismatched_github_destination(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    url: str | None,
+) -> None:
+    module = load_post_review_comment()
+    review_file, summary_file = write_inputs(tmp_path)
+    monkeypatch.setattr(module, "GH", "/usr/bin/gh")
+    monkeypatch.setattr(
+        module.subprocess, "run", lambda *_a, **_kw: pytest.fail("unexpected post")
+    )
+    args = base_args(review_file, summary_file) + ["--repo-dir", str(tmp_path)]
+    index = args.index("--github-pr-url")
+    if url is None:
+        del args[index : index + 2]
+    else:
+        args[index + 1] = url
+
+    assert module.main(args) == 1
+    assert "--github-pr-url" in capsys.readouterr().err
 
 
 def test_only_the_review_template_ships() -> None:
