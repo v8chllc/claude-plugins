@@ -215,7 +215,17 @@ def post_comment_github(pr_number: int, body: str, repo_dir: str | Path = ".") -
     if not GH:
         raise FileNotFoundError("gh executable not found in PATH")
     subprocess.run(
-        [GH, "pr", "comment", str(pr_number), "--body", body],
+        [
+            GH,
+            "api",
+            "--method",
+            "POST",
+            f"repos/{{owner}}/{{repo}}/issues/{pr_number}/comments",
+            "-f",
+            f"body={body}",
+            "--jq",
+            ".html_url",
+        ],
         cwd=repo_dir,
         check=True,
     )

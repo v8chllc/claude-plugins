@@ -445,7 +445,17 @@ def test_github_and_gitlab_transports_shell_out_to_their_clients(
     module.post_comment_github(7, "body", repo_dir=".")
     module.post_comment_gitlab(4, "body", repo_dir=".")
 
-    assert calls[0] == ["/usr/bin/gh", "pr", "comment", "7", "--body", "body"]
+    assert calls[0] == [
+        "/usr/bin/gh",
+        "api",
+        "--method",
+        "POST",
+        "repos/{owner}/{repo}/issues/7/comments",
+        "-f",
+        "body=body",
+        "--jq",
+        ".html_url",
+    ]
     assert calls[1] == ["/usr/bin/glab", "mr", "note", "4", "--message", "body"]
 
 

@@ -1,7 +1,7 @@
 {
   "description": "sha256 per parity-tracked file, over content with any Python module docstring removed. Identical in claude-plugins and codex-plugins. Regenerate with tests/test_consensus_review_parity.py.",
   "files": {
-    "plugins/v8ch/skills/consensus-review/scripts/post_review_comment.py": "a112f5ad9b6fb9db97040dbe83903f6aa5afdeae2e5920525df4c1f4680b6e97",
+    "plugins/v8ch/skills/consensus-review/scripts/post_review_comment.py": "9288cb6cc0e07063edf96621b6d3caa42f99d2a6c6ff45bd96f1867c7686d990",
     "plugins/v8ch/skills/consensus-review/scripts/recover_context.py": "f5bc1703afdff3ca06b90a51a9344c8a3abfbd07de0c0d8508c9a1dfb3abf3a6",
     "plugins/v8ch/skills/consensus-review/scripts/review_contract.py": "f261802984cbac81fdb80a9068380c96100aa60acee356ba118dfd08afe54b54",
     "plugins/v8ch/skills/consensus-review/templates/review-comment.md.tmpl": "35e6b994766175ea96b5d6f69526facc77bdf05528b7b3d72f7822d7649400ae",
