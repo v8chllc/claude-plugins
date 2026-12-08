@@ -1079,6 +1079,24 @@ def test_feature_review_retired_sponsor_additional_review(port: str) -> None:
     assert "additional review" not in review_row.lower()
 
 
+def test_finding_policy_stops_for_unsettled_behavior_in_review_fixes() -> None:
+    policy = read(CONTRACTS_DIR / "finding-policy.md")
+    paragraph = (
+        "When a later review cycle finds a defect in the code that fixed an "
+        "earlier finding, and fixing it needs a choice between behaviors that "
+        "the approved issue text does not settle, the manager requests no "
+        "further fix and starts no further review. It asks the sponsor for "
+        "the rule. The rule goes into the owning issue through a "
+        "sponsor-approved edit before review continues, and the remaining "
+        "findings are settled against it. A finding the rule makes moot ends "
+        "as escalated, citing the sponsor's `orchestration-decision` marker. "
+        "The manager applies this between review invocations, and between "
+        "cycles where it runs them itself."
+    )
+    assert policy.count(paragraph) == 1
+    assert paragraph + "\n\nA review is clean only when" in policy
+
+
 def test_finding_policy_retired_sponsor_additional_review() -> None:
     policy = read(CONTRACTS_DIR / "finding-policy.md")
     assert "sponsor-requested additional review" not in policy.lower()
