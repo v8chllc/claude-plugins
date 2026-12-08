@@ -197,13 +197,14 @@ def main() -> int:
             parser.error(str(exc))
     command = [
         gh,
-        "pr",
-        "comment",
-        str(args.pr),
-        "--repo",
-        args.repo,
-        "--body-file",
-        str(args.body_file),
+        "api",
+        "--method",
+        "POST",
+        f"repos/{args.repo}/issues/{args.pr}/comments",
+        "-F",
+        f"body=@{args.body_file}",
+        "--jq",
+        ".html_url",
     ]
     try:
         gh_command(command)
@@ -215,7 +216,7 @@ def main() -> int:
             if rendered is not None:
                 report = Path(scratch) / "report.md"
                 report.write_text(rendered, encoding="utf-8")
-                command[-1] = str(report)
+                command[6] = f"body=@{report}"
             result = subprocess.run(
                 gh_command(command),
                 check=False,
@@ -224,7 +225,7 @@ def main() -> int:
                 timeout=120,
             )
     except subprocess.TimeoutExpired:
-        print("gh pr comment timed out after 120 seconds", file=sys.stderr)
+        print("gh api comment post timed out after 120 seconds", file=sys.stderr)
         return 124
     except (OSError, ValueError) as exc:
         print(str(exc), file=sys.stderr)

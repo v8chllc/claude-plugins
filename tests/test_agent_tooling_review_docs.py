@@ -213,7 +213,18 @@ def test_poster_calls_gh_once_and_rejects_empty_body(tmp_path: Path) -> None:
     )
     assert [
         json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()
-    ] == [["pr", "comment", "7", "--repo", "example/repo", "--body-file", str(body)]]
+    ] == [
+        [
+            "api",
+            "--method",
+            "POST",
+            "repos/example/repo/issues/7/comments",
+            "-F",
+            f"body=@{body}",
+            "--jq",
+            ".html_url",
+        ]
+    ]
 
     body.write_text("  \n", encoding="utf-8")
     empty = subprocess.run(
@@ -306,9 +317,11 @@ def test_poster_timeout_is_bounded_and_fails(
             str(body),
         ],
     )
-    assert poster.main() != 0
+    assert poster.main() == 124
     assert observed == [120]
-    assert "timed out" in capsys.readouterr().err
+    assert (
+        capsys.readouterr().err == "gh api comment post timed out after 120 seconds\n"
+    )
 
 
 @pytest.mark.parametrize("status", ["clean", "passing", "failing"])
@@ -411,8 +424,16 @@ def test_orchestrated_post_uses_rendered_file_and_cleans_it(
     monkeypatch.setattr(poster.shutil, "which", lambda _: "/tools/gh")
 
     def post(command: list[str], **kwargs: object) -> SimpleNamespace:
-        assert command[1:3] == ["pr", "comment"]
-        path = Path(command[-1])
+        assert command[1:6] == [
+            "api",
+            "--method",
+            "POST",
+            "repos/example/repo/issues/7/comments",
+            "-F",
+        ]
+        assert command[6].startswith("body=@")
+        assert command[7:] == ["--jq", ".html_url"]
+        path = Path(command[6].removeprefix("body=@"))
         posted_paths.append(path)
         marker = poster.MARKER.search(path.read_text(encoding="utf-8"))
         assert json.loads(marker.group(1))["reviewed_sha"] == "a" * 40
