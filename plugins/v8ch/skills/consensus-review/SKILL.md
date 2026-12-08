@@ -142,8 +142,11 @@ prompt. Agents do not receive skill variables.
    `v8ch:correctness-reviewer` or `v8ch:architecture-reviewer` is a complete,
    passing answer. A `v8ch:correctness-reviewer` or
    `v8ch:architecture-reviewer` output whose `Commands run` lists commands is
-   also a complete, passing answer. Rerun a reviewer that failed its pass,
-   once. On a second failure, emit `EVIDENCE_FAILED` with
+   also a complete, passing answer. A reviewer output whose `Files examined`
+   names a `deferred` input, this invocation's or an earlier one's, or that
+   reports reading one, failed its pass: only the synthesizer receives
+   `deferred` input. Rerun a reviewer that failed its pass, once.
+   On a second failure, emit `EVIDENCE_FAILED` with
    the failed pass names and stop, with no score.
 
 6. **Re-check the working tree.** Take the step 3 snapshot again and compare. On
@@ -162,7 +165,8 @@ prompt. Agents do not receive skill variables.
    and `RECOVERED_CONTEXT`. It decides the
    score and the status; you do not recompute either. Repeat step 6 afterwards.
 
-   The synthesizer applies the same evidence gate as step 5. If it returns
+   The synthesizer applies step 5's `Evidence` and `Commands run` checks,
+   but not the deferred-input rule. If it returns
    `### Review Status: FAILED`, each reviewer it names failed its pass. Rerun
    each named reviewer whose pass has not already failed once in this cycle,
    apply step 5 to its new output, and synthesize again. A pass that fails a
