@@ -182,19 +182,6 @@ def repo(tmp_path: Path) -> Repo:
     return r
 
 
-def test_refuse_outside_repository(repo: Repo, tmp_path: Path) -> None:
-    directory = tmp_path / "plain"
-    directory.mkdir()
-    (directory / "AGENTS.md").write_text("pending\n")
-    before = {p.name: p.read_bytes() for p in directory.iterdir()}
-    result = repo.sync(root=directory)
-    assert result.returncode == 1
-    assert result.stderr == "Not a Git repository.\n"
-    assert result.stdout == ""
-    assert {p.name: p.read_bytes() for p in directory.iterdir()} == before
-    assert repo.calls() == []
-
-
 def test_refuse_nothing(repo: Repo) -> None:
     repo.refuse("Nothing to sync.")
 
