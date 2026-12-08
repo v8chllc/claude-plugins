@@ -220,7 +220,7 @@ def post_comment_github(pr_number: int, body: str, repo_dir: str | Path = ".") -
             "api",
             "--method",
             "POST",
-            f"repos/{{owner}}/{{repo}}/issues/{pr_number}/comments",
+            "repos/{owner}/{repo}/issues/" + f"{pr_number}/comments",
             "-f",
             f"body={body}",
             "--jq",
