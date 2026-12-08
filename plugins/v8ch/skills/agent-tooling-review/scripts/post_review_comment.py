@@ -216,7 +216,7 @@ def main() -> int:
             if rendered is not None:
                 report = Path(scratch) / "report.md"
                 report.write_text(rendered, encoding="utf-8")
-                command[6] = f"body=@{report}"
+                command[command.index("-F") + 1] = f"body=@{report}"
             result = subprocess.run(
                 gh_command(command),
                 check=False,
