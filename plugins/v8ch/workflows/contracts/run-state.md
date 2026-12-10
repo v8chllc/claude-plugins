@@ -160,6 +160,8 @@ For `fix_requested`, send only the selected IDs, their report text, and any vali
 
 ### Spent consensus-review budget
 
+For an ordinary fix outcome that terminates an orchestrated `consensus-review` invocation with unresolved findings, use the review agent's `unresolved_findings_handoff` beside the native signal. Confirm its review URL and reviewed SHA match the recorded final cycle and read back that report. Accept only unique finding IDs from that report, in report order. The fix workflow derives these IDs from the validated dispositions and fix outcome, including when it commits nothing. Reconcile them with any earlier unresolved findings under `finding-policy.md` and the manager's terminal dispositions. Do not substitute every ID in the pre-fix report for missing or invalid handoff evidence. A handoff failure stops `BLOCKED` with the concrete evidence gap before any proof or further review.
+
 When the `consensus-review` budget is spent and a finding that needs a disposition under the finding policy remains open, stop `BLOCKED`. Set `details.question` to exactly `Review budget spent with open findings: <finding IDs>`. If no finding remains open but the current head lacks a clean review, stop `BLOCKED` and identify the uncovered head in `details.question`.
 
 ## Plan comment

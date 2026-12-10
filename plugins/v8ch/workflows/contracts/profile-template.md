@@ -46,8 +46,7 @@ Omit a key you have no value for. An omitted key resolves from the workspace
 named child block for this repository, then the workspace default child block,
 then the conservative field default when the run starts from a workspace
 holding this repository. Without that workspace, it resolves from the field default. Resolution is per
-field, so stating a few keys costs you nothing on the rest. The run records
-which source supplied each field.
+field, so stating a few keys costs you nothing on the rest.
 
 ## Worked example
 
@@ -122,26 +121,26 @@ review_capability: agent-tooling-review
 ```
 ````
 
-For `example/widgets` and unnamed `example/tools`, neither repository states its own profile. Each row below lists the resolved value and its source. Unstated `journey` and `loop_ceiling` demonstrate field defaults; the named block overrides only `review_capability`.
+For `example/widgets` and unnamed `example/tools`, neither repository states its own profile. Each row below lists the resolved values. Unstated `journey` and `loop_ceiling` demonstrate field defaults; the named block overrides only `review_capability`.
 
-| Field | `example/widgets` value | Source | `example/tools` value | Source |
-| --- | --- | --- | --- | --- |
-| `autonomy` | autonomous | default child block | autonomous | default child block |
-| `tracking` | required | default child block | required | default child block |
-| `coordination_repository` | example/planning | default child block | example/planning | default child block |
-| `branch_naming` | type/short-description | default child block | type/short-description | default child block |
-| `commit_style` | conventional | default child block | conventional | default child block |
-| `merge_method` | rebase | default child block | rebase | default child block |
-| `required_gates` | none | default child block | none | default child block |
-| `review_capability` | agent-tooling-review | named child block: example/widgets | consensus-review | default child block |
-| `journey` | none | field default | none | field default |
-| `loop_ceiling` | 0 | field default | 0 | field default |
-| `quality_commands` | ["uv run pytest"] | default child block | ["uv run pytest"] | default child block |
-| `release_steps` | none | default child block | none | default child block |
-| `prohibited_actions` | ["never merge"] | default child block | ["never merge"] | default child block |
-| `deploy_triggers` | none | default child block | none | default child block |
-| `data_sensitivity` | none | default child block | none | default child block |
-| `synchronized_with` | none | default child block | none | default child block |
+| Field | `example/widgets` value | `example/tools` value |
+| --- | --- | --- |
+| `autonomy` | autonomous | autonomous |
+| `tracking` | required | required |
+| `coordination_repository` | example/planning | example/planning |
+| `branch_naming` | type/short-description | type/short-description |
+| `commit_style` | conventional | conventional |
+| `merge_method` | rebase | rebase |
+| `required_gates` | none | none |
+| `review_capability` | agent-tooling-review | consensus-review |
+| `journey` | none | none |
+| `loop_ceiling` | 0 | 0 |
+| `quality_commands` | ["uv run pytest"] | ["uv run pytest"] |
+| `release_steps` | none | none |
+| `prohibited_actions` | ["never merge"] | ["never merge"] |
+| `deploy_triggers` | none | none |
+| `data_sensitivity` | none | none |
+| `synchronized_with` | none | none |
 
 If `example/widgets` states `review_capability: consensus-review` in its own profile, that value wins over the named block's `agent-tooling-review`. Resolution remains repository profile, named child block, default child block, field default.
 
