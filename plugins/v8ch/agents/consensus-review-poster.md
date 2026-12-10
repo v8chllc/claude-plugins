@@ -22,6 +22,8 @@ alter the findings, the score, or the status.
 - **Report** — the synthesizer's output in full.
 - **PR/MR number**, **cycle**, **status**, **score**. For GitHub, the canonical
   PR URL verified by the invoking skill.
+- **Orchestrated identity** — `run_id` and `invocation` from the invoking skill.
+  A standalone review has neither field.
 - **Delegation mode, plan source, and deferred source** — read all three from
   the report's
   `### Run Provenance` line. Copy the `Delegation:` and `Plan:` values exactly
@@ -80,6 +82,9 @@ uv run <skill-dir>/scripts/post_review_comment.py \
 
 For GitHub, add `--github-pr-url <verified-pr-url>` using the canonical URL
 from the invoking skill. Omit the option for GitLab.
+
+For an orchestrated review, add `--run-id <run_id> --invocation <invocation>`.
+Omit both options for a standalone review.
 
 Substitute the absolute skill directory the orchestrator gave you. The script
 validates every field, embeds the hidden `schema_version: 3` metadata that later

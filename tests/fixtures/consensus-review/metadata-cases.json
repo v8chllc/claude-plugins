@@ -40,6 +40,42 @@
       }
     }
   ],
+  "run_id_cases": [
+    {
+      "name": "orchestrated",
+      "overrides": {"run_id": "change-set-20261210T000000Z", "invocation": 2},
+      "valid": true
+    },
+    {
+      "name": "standalone",
+      "valid": true
+    },
+    {
+      "name": "run ID only",
+      "overrides": {"run_id": "change-set-20261210T000000Z"},
+      "valid": false
+    },
+    {
+      "name": "invocation only",
+      "overrides": {"invocation": 2},
+      "valid": false
+    },
+    {
+      "name": "null run ID",
+      "overrides": {"run_id": null, "invocation": 2},
+      "valid": false
+    },
+    {
+      "name": "zero invocation",
+      "overrides": {"run_id": "change-set-20261210T000000Z", "invocation": 0},
+      "valid": false
+    },
+    {
+      "name": "boolean invocation",
+      "overrides": {"run_id": "change-set-20261210T000000Z", "invocation": true},
+      "valid": false
+    }
+  ],
   "invalid": [
     {
       "name": "schema version 1 is not a v2 payload",

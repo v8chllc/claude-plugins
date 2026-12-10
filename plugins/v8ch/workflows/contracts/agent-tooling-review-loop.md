@@ -10,29 +10,28 @@ The workflow's own review budget and post-pass step remain in its skill.
 
 ## Preparation and budget
 
-Follow the workflow's run-state reference: prepare the current head, issue
-bodies, readable plan file, `plan_source` and filtered deferred entries, then
-charge and read back the complete coordination record before dispatch. One
-charged invocation contains up to three completed review cycles. Recover the
-next cycle number from the loaded skill's bundled poster (`--recover`) before
-each dispatch. Numbers remain cumulative across invocations; a new invocation
-does not reset pull request history. Never exceed the workflow's review budget.
+Follow the workflow's run-state reference: prepare the head, issue context,
+readable plan file, `plan_source` and filtered deferred entries. For a new
+invocation read the count from the pull request and compute its invocation
+number as `run-state.md` defines. One invocation contains up to three completed
+review cycles. Recover the next cycle number from the bundled poster
+(`--recover`) before each dispatch. Cycle numbers remain cumulative across
+invocations. Pass the same `run_id` and `invocation` to each cycle in an invocation.
 
-On resumption, read the latest record, pull request reports, disposition
-comments and fix commits to establish the active invocation, its completed
-cycles and pending work. Do not reset its count, repeat an uncertain dispatch
-or charge an internal cycle. If launch or accounting cannot be reconciled, ask
-the sponsor before proceeding.
+On resumption, read the latest coordination record, pull request reports,
+disposition comments and fix commits to establish the active invocation, its
+completed cycles and pending work. Use the marker's invocation number for an
+internal cycle and the pull request count for a new invocation.
 
 ## Review, disposition and correction
 
 1. Dispatch a fresh workflow review agent with the prepared inputs and recovered
    cycle. Immediately confirm local and pull request heads match the prepared
    SHA. The agent invokes the loaded skill once in orchestrated mode. Require a
-   successful terminal signal, posted report read-back, matching cycle, head and
-   status, and a current-head report. A mismatch, unavailable capability,
-   failed post or missing signal is not a pass; stop `BLOCKED` with the actual
-   gap. Never infer success from no findings alone.
+   successful terminal signal and read back the posted report, confirming its
+   cycle, head, status, run ID and invocation against the dispatch and result.
+   A mismatch, unavailable capability, failed post or missing signal stops
+   `BLOCKED` with the actual gap. Never infer success from no findings alone.
 2. Send the findings outside the Noted list, including unresolved findings
    from prior reports, to the retained builder for exactly one disposition: `fixed` with validation
    evidence, `declined` only when a reproduction shows the finding is wrong,
@@ -55,11 +54,10 @@ the sponsor before proceeding.
    new report with no findings never silently clears an earlier undispositioned
    finding.
 5. After a fix commit, refresh head and issue-body checks and the readable plan
-   file, then repeat with a fresh reviewer inside the same invocation. A changed
-   issue after charging follows the workflow's run-state reference. Stop the
+   file, then repeat with a fresh reviewer inside the same invocation. Stop the
    invocation after at most three reviews. A fix pushed after its third review
-   remains pending review: use a new prepared, charged invocation if the
-   workflow's budget permits. Never proceed to the next step after pass at an
+   remains pending review: prepare a new invocation if the workflow's budget
+   permits. Never proceed to the next step after pass at an
    unreviewed fix head.
 
 ## Pass and handoff
@@ -71,8 +69,8 @@ properly declined or deferred finding is dispositioned under the shared policy;
 an escalation awaits sponsor decision and cannot pass this gate; the
 severity-derived report status is never rewritten by the manager.
 
-Record the final report URL and reviewed SHA, then proceed to the workflow's
-next step after pass. A changed head invalidates both review and any later
-proof. An exhausted budget with an open in-scope blocking or major finding
+Append the completed invocation coordination record as `run-state.md` defines,
+then proceed to the workflow's next step after pass. A changed head invalidates
+both review and any later proof. An exhausted budget with an open in-scope blocking or major finding
 stops `BLOCKED`. Report coverage limits and dispositions with the result; do not
 convert missing coverage into findings.

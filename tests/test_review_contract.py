@@ -45,6 +45,20 @@ def metadata_case(case: dict[str, Any]) -> dict[str, Any]:
 
 
 @pytest.mark.parametrize(
+    "case",
+    METADATA["run_id_cases"],
+    ids=[case["name"] for case in METADATA["run_id_cases"]],
+)
+def test_run_id_marker_validation(case: dict[str, Any]) -> None:
+    payload = metadata_case(case)
+    if case["valid"]:
+        assert contract.validate_metadata(payload) == payload
+    else:
+        with pytest.raises(contract.ContractError, match="run_id|invocation"):
+            contract.validate_metadata(payload)
+
+
+@pytest.mark.parametrize(
     "case", SCORING["cases"], ids=[case["name"] for case in SCORING["cases"]]
 )
 def test_scoring_cases_match_the_contract(case: dict[str, Any]) -> None:

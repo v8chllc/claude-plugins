@@ -174,6 +174,8 @@ def build_comment_body(
     findings_opened: int,
     findings_closed: int,
     deferred_source: str = "none",
+    run_id: str | None = None,
+    invocation: int | None = None,
 ) -> str:
     """Build the full review comment, metadata block first."""
     validate_report(report_text)
@@ -190,6 +192,8 @@ def build_comment_body(
         files_touched=files_touched,
         findings_opened=findings_opened,
         findings_closed=findings_closed,
+        run_id=run_id,
+        invocation=invocation,
     )
     body = load_template().substitute(
         {
@@ -323,6 +327,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--cycle", type=int, required=True, help="Review cycle number (>= 1)"
     )
+    parser.add_argument("--run-id", help="Run identifier for an orchestrated review")
+    parser.add_argument(
+        "--invocation", type=int, help="Invocation number within the run (>= 1)"
+    )
     parser.add_argument(
         "--status",
         choices=["clean", "passing", "failing"],
@@ -390,6 +398,8 @@ def main(argv: list[str] | None = None) -> int:
             files_touched=args.files_touched,
             findings_opened=args.findings_opened,
             findings_closed=args.findings_closed,
+            run_id=args.run_id,
+            invocation=args.invocation,
         )
     except ContractError as error:
         print(f"Error: {error}", file=sys.stderr)

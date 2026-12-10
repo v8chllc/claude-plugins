@@ -19,7 +19,7 @@ verified: <claim — artifact, or none>
 next: <the single next action>
 waiting_on: none | sponsor: <question>
 quiet_until: <duration or timestamp, or none>
-budget: review_invocations <n>/2 · corrections <n>
+budget: reviews <n>/2 · corrections <n>
 deviations: none | <severity>: <departure from plan or skill rules>
 risks: <anything the sponsor would want flagged, or none>
 ```
@@ -40,6 +40,7 @@ risks: <anything the sponsor would want flagged, or none>
 - `verified` holds only claims with an artifact: a path, a command plus
   inspected output, a commit SHA, or a URL. A claim without one belongs in
   `next`.
+- The review count comes from the pull request markers as `run-state.md` defines.
 - `deviations` is never silently empty. Each departure is named in the turn it
   happens, with a severity, one per line.
 - A deviation records a departure from the plan or the skill's rules. It never

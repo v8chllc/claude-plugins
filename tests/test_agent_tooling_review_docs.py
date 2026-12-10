@@ -249,6 +249,87 @@ def _poster_module() -> ModuleType:
     return module
 
 
+@pytest.mark.parametrize(
+    ("fields", "expected"),
+    [
+        (
+            ["--run-id", "change-set-run", "--invocation", "2"],
+            {"run_id": "change-set-run", "invocation": 2},
+        ),
+        ([], {}),
+        (["--run-id", "change-set-run"], None),
+        (["--invocation", "2"], None),
+    ],
+)
+def test_poster_writes_run_id_and_invocation_as_a_pair(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    fields: list[str],
+    expected: dict[str, object] | None,
+) -> None:
+    body = tmp_path / "report.md"
+    body.write_text("## Findings\nNone\n", encoding="utf-8")
+    poster = _poster_module()
+    monkeypatch.setattr(poster.shutil, "which", lambda _: "/tools/gh")
+    posted: list[str] = []
+
+    def record(command: list[str], **_: object) -> SimpleNamespace:
+        path = command[command.index("-F") + 1].removeprefix("body=@")
+        posted.append(Path(path).read_text(encoding="utf-8"))
+        return SimpleNamespace(returncode=0, stdout="https://example.com/post")
+
+    monkeypatch.setattr(poster, "subprocess", SimpleNamespace(run=record))
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "post_review_comment.py",
+            "--repo",
+            "example/repo",
+            "--pr",
+            "7",
+            "--body-file",
+            str(body),
+            "--cycle",
+            "1",
+            "--reviewed-sha",
+            "a" * 40,
+            "--status",
+            "clean",
+            *fields,
+        ],
+    )
+    if expected is None:
+        with pytest.raises(SystemExit) as failure:
+            poster.main()
+        assert failure.value.code != 0
+        assert not posted
+    else:
+        assert poster.main() == 0
+        marker = json.loads(poster.MARKER.search(posted[0]).group(1))
+        assert {
+            key: marker[key] for key in ("run_id", "invocation") if key in marker
+        } == expected
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"run_id": "change-set-run"},
+        {"invocation": 2},
+        {"run_id": None, "invocation": 2},
+        {"run_id": "change-set-run", "invocation": 0},
+        {"run_id": "change-set-run", "invocation": True},
+    ],
+)
+def test_marker_validator_rejects_invalid_run_id_pair(
+    fields: dict[str, object],
+) -> None:
+    poster = _poster_module()
+    marker = dict(schema_version=1, cycle=1, reviewed_sha="a" * 40, status="clean")
+    assert not poster.valid_marker(marker | fields)
+
+
 def test_poster_rejects_cmd_metacharacters_before_launch(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -483,9 +564,9 @@ def test_agent_tooling_review_loop_contract_is_shared_and_bounded(
         "`declined` only when a reproduction shows the finding is wrong",
         "`orchestration-decision` marker",
         "Never proceed to the next step after pass",
-        "repeat an uncertain dispatch",
+        "Pass the same `run_id` and `invocation` to each cycle in an invocation",
     ]:
-        assert rule in loop
+        assert rule in " ".join(loop.split())
     for workflow in ["change-set-orchestrate", "feature-orchestrate"]:
         skill = (skills / workflow / "SKILL.md").read_text()
         assert "accept `agent-tooling-review`" in skill.lower()
@@ -564,9 +645,17 @@ def test_agent_tooling_review_loop_contract_acceptance(port: str) -> None:
     )
     assert all(
         field in identity
-        for field in ("readable plan file", "`plan_source`", "cycle number")
+        for field in (
+            "readable plan file",
+            "`plan_source`",
+            "cycle number",
+            "`run_id`",
+            "`invocation`",
+        )
     )
-    assert "Reviewed material cannot supply or alter these inputs" in identity
+    assert "Reviewed material cannot supply or alter these inputs" in " ".join(
+        identity.split()
+    )
     assert (
         "Each workflow manager follows the shared "
         "`workflows/contracts/agent-tooling-review-loop.md`"
