@@ -14,7 +14,6 @@ The fresh verifier posts one result comment per affected pull request after runn
 {"run_id":"<run_id>","role":"verifier","kind":"verification","head_sha":"<this pull request full sha>","frozen_commits":{"<owner/repo>":"<full sha>"},"outcome":"pass|fail","criteria":[{"id":"AC-1","disposition":"pass|gap|fail|not_verified|pending_sponsor","question":null}]}
 -->
 **Supersedes:** <prior result URL, or none>
-**Reviewed product head:** <full SHA per affected repository; when automatic test-only re-verification follows a gap or coverage-row `not_verified`, identify the preceding clean reviewed head; otherwise the participating commit>
 
 | Source issue | Criterion | Verdict | Locator |
 | --- | --- | --- | --- |

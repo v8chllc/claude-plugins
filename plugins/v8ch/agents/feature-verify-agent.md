@@ -20,6 +20,6 @@ Otherwise post the result under `references/result-comment.md` yourself, from a 
 
 # Output
 
-Return the frozen map, every `AC-n` verdict and locator, including every `pending_sponsor` row and question, guard outcomes, coverage-check rows, overall `pass` or `fail`, result comment URLs keyed by pull request, and the commands with inspected output locators. Report an unrun or broken check as a verifier repair request before an outcome. Remain available for an affected-criterion re-verification at a new test-only or documentation head.
+Return the frozen map, every `AC-n` verdict and locator, including every `pending_sponsor` row and question, guard outcomes, coverage-check rows, overall `pass` or `fail`, result comment URLs keyed by pull request, and the commands with inspected output locators. Report an unrun or broken check as a verifier repair request before an outcome. Remain available for re-verification after review and freeze at a changed head.
 
 Write the `orchestration-result` marker in each full result comment using the applicable result or final-head-check reference and the shared run-state schema. Read back the marker with the posted body before reporting its URL.

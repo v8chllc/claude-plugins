@@ -19,7 +19,6 @@ import os
 import re
 import subprocess
 from pathlib import Path
-from typing import Any, cast
 
 import pytest
 
@@ -80,17 +79,14 @@ def test_chore_reductions_and_retained_limits(port: str) -> None:
     for phrase in (
         "No plan agent, plan comment, or plan acceptance",
         "No judging verifier",
-        (
-            "At most two review invocations per repository, with no "
-            "supervisor-authorized extra cycle"
-        ),
+        "At most two review invocations per repository",
         "No builder removal or inversion proof per criterion",
     ):
         assert any(phrase in line for line in numbered)
     assert "No repository limit applies" in manager
     assert "Documentation-only pull requests receive the same review" in manager
     assert "Documentation-only changes use this identical path" in manager
-    assert "with no extra cycle or sponsor-approved third invocation" in manager
+    assert "at most two review invocations per repository" in manager
     authority = manager.split("Actions requiring the sponsor:", 1)[1].split("\n\n", 1)[
         0
     ]
@@ -139,7 +135,7 @@ def test_chore_stop_review_and_final_head_contract(port: str) -> None:
     assert "both issue bodies verbatim" in overlay
     assert "`work_item` is null because `tracking` is `none`" in overlay
     assert "materialize only the run issue body" in overlay
-    assert "no sponsor-approved third invocation" in overlay
+    assert "At most two invocations per repository." in overlay
     assert "At most two invocations" in overlay
     assert "`plan_source`" in overlay
     assert (
@@ -175,7 +171,7 @@ def test_advisory_review_handoff_gates_proof_on_complete_decisions_and_reviewed_
     state = read(skill_dir / "workflows/contracts/run-state.md")
     assert "### Advisory consensus-review handoff" in state
     handoff = state.split("### Advisory consensus-review handoff", 1)[1].split(
-        "### Supervisor-authorized additional consensus-review cycle", 1
+        "### Spent consensus-review budget", 1
     )[0]
 
     assert "REVIEW_COMPLETE_WITH_FINDINGS" in manager
@@ -205,12 +201,9 @@ def test_advisory_review_handoff_gates_proof_on_complete_decisions_and_reviewed_
         "provisional `fix_requested` entry has this terminal record"
     ) in handoff
     assert (
-        "If no invocation remains, follow the budget escalation "
-        "before any builder change"
+        "If no invocation remains, apply the spent-budget stop "
+        "before assigning any builder change"
     ) in handoff
-    assert (
-        "this handoff does not turn its advisory result into a clear result" in handoff
-    )
     assert 'complete "Advisory consensus-review handoff" section' in manager
     assert "terminal disposition comments" in manager
     assert "Record `declined`, `deferred`, or `fix_requested`" not in manager
@@ -242,20 +235,6 @@ def test_feature_review_prompt_delegates_advisory_transition_to_run_state(
     assert "the manager decides" in review
     assert "`fix_requested` IDs to the builder" in review
     assert "`fix_requested` item reaches `fixed`" not in review
-
-
-def documented_additional_review_result(source: str) -> dict[str, Any]:
-    """Decode the additional-review result example from the run-state contract."""
-    section = source.split("`review_result` is `null`", 1)[1].split(
-        "- `review_invocations`", 1
-    )[0]
-    prefix = (
-        "Afterward it has exactly this shape "
-        "(the example deliberately uses a later returned cycle): `"
-    )
-    return cast(
-        dict[str, Any], json.loads(section.split(prefix, 1)[1].split("`", 1)[0])
-    )
 
 
 def assert_rule_sentence(text: str, sentence: str) -> None:
@@ -435,7 +414,7 @@ def test_chore_keeps_shared_accounting_and_internal_fix_reviews(port: str) -> No
     manager = read(root / "SKILL.md")
     assert "internal review-and-fix cycles stay in the same invocation" in manager
     assert "A new head requires a new review invocation" not in manager
-    assert "no extra cycle or sponsor-approved third invocation" in manager
+    assert "At most two invocations per repository." in overlay
 
 
 @pytest.mark.parametrize("port", (".",))
@@ -539,13 +518,6 @@ def test_no_document_says_the_record_is_rewritten(path: Path) -> None:
     )
 
 
-def test_documented_profile_sources_stay_distinguishable() -> None:
-    """Inherited and defaulted are different claims: one means the workspace
-    decided, the other that nobody did."""
-    text = read(RUN_STATE)
-    assert "profile_inherited" in text and "profile_defaults" in text
-
-
 @pytest.mark.parametrize(
     "signal", ["READY_TO_MERGE", "NEEDS_REFINEMENT", "BLOCKED", "ABORT"]
 )
@@ -595,9 +567,8 @@ def test_the_status_block_names_the_record_fields_the_orchestrator_writes() -> N
     older name as a cycle count."""
     block = read(STATUS_BLOCK)
     record = read(RUN_STATE)
-    for field in ("review_invocations", "profile_inherited", "profile_defaults"):
-        assert field in block, f"the status block omits {field}"
-        assert field in record, f"the coordination record omits {field}"
+    assert "review_invocations" in block
+    assert "review_invocations" in record
 
 
 def test_the_orchestrator_does_not_restate_the_block_contract() -> None:
@@ -785,8 +756,7 @@ def test_fully_dispositioned_advisory_review_covers_unchanged_head() -> None:
         "\n### ", 1
     )[0]
     assert (
-        "a `CAPPED_REVIEW_COMPLETE` that meets the clean, no-fix rule below, "
-        "or a `REVIEW_COMPLETE_WITH_FINDINGS` whose returned findings are all "
+        "a `REVIEW_COMPLETE_WITH_FINDINGS` whose returned findings are all "
         "`declined` or `deferred` in the posted disposition comment that the "
         "advisory handoff below requires."
     ) in coverage
@@ -818,7 +788,6 @@ def test_no_delta_coverage_precedes_accounting_and_preserves_review_budget() -> 
         "the last completed review wins across reviewers and capabilities" in coverage
     )
     assert "terminal `REVIEW_COMPLETE` with a clean status" in coverage
-    assert "`CAPPED_REVIEW_COMPLETE` that meets the clean, no-fix rule" in coverage
     assert "`NO_DIFF`, an acknowledgment, a pending review" in coverage
     assert "missing or ambiguous, treat the head as uncovered" in coverage
     assert "not a review cycle or a new review comment" in coverage
@@ -1580,7 +1549,7 @@ def test_headless_launch_and_resume_use_exec_and_recorded_identity(
     text = read(headless)
     launch = text.split("## Launch", 1)[1].split("## Sponsor relay", 1)[0]
     relay = text.split("## Sponsor relay at a turn boundary", 1)[1].split(
-        "## Additional-review authorization URL handoff", 1
+        "## Confirmed interrupt and stop", 1
     )[0]
     command = "nohup perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV'"
     assert launch.count(command) == 2
@@ -1879,7 +1848,6 @@ def test_r4_a_reverified_criterion_replaces_its_earlier_row(role: Path) -> None:
     assert "follows the row-replacement rule in the verification comment template" in (
         read(role)
     )
-    assert "retire only by replacement" in read(role)
 
 
 @pytest.mark.parametrize("comment", CHORE_VERIFICATION_COMMENTS, ids=rel)
@@ -1969,13 +1937,6 @@ def test_consensus_gate_prepares_and_cleans_criteria_and_guards_file() -> None:
         "the repository work item exists"
     ) in gate
     assert "removes each with `rm -- <file>` on every path out" in gate
-    dispatch = read(RUN_STATE).split(
-        "### Supervisor-authorized additional consensus-review cycle", 1
-    )[1]
-    assert (
-        "the `deferred` input, the readable acceptance criteria and "
-        "Regression Guards file"
-    ) in dispatch
 
 
 @pytest.mark.parametrize("skill", CHORE_SKILLS + FEATURE_SKILLS, ids=rel)
@@ -2543,220 +2504,26 @@ def test_no_workflow_text_removes_with_force() -> None:
     assert not offenders, f"forced removal in workflow text: {offenders}"
 
 
-# The extra review is a narrow exception to the normal two-invocation budget.
-# Pin the authorization, accounting and terminal route in both toolchains.
-ADDITIONAL_REVIEW_ORCHESTRATORS = [
-    WORKSPACE_ROOT / f"skills/{skill}/SKILL.md"
-    for tool in ("claude",)
-    for skill in ("change-set-orchestrate", "feature-orchestrate")
-]
-ADDITIONAL_REVIEW_SUPERVISORS = [
-    WORKSPACE_ROOT / "skills/supervise/SKILL.md" for tool in ("claude",)
-]
-ADDITIONAL_REVIEW_KICKOFFS = [
-    WORKSPACE_ROOT / "skills/supervise/templates/kickoff.md" for tool in ("claude",)
-]
-ADDITIONAL_REVIEW_HEADLESS = [
-    WORKSPACE_ROOT / "skills/supervise/references/headless.md" for tool in ("claude",)
-]
-ADDITIONAL_REVIEW_AGENTS = [
-    SKILL_DIR / "agents/review-agent.md",
-    CLAUDE_AGENTS_DIR / "change-set-review-agent.md",
-    FEATURE_DIR / "agents/review-agent.md",
-    CLAUDE_AGENTS_DIR / "feature-review-agent.md",
-]
-
-
-@pytest.mark.parametrize("path", ADDITIONAL_REVIEW_ORCHESTRATORS, ids=rel)
-def test_additional_review_orchestrator_keeps_one_cycle_and_stop(path: Path) -> None:
-    section = read(path).split(
-        "When the normal `consensus-review` budget is exhausted,", 1
+@pytest.mark.parametrize(
+    "workflow", ("change-set-orchestrate", "feature-orchestrate", "chore-orchestrate")
+)
+def test_consensus_review_spent_budget_uses_the_shared_stop(workflow: str) -> None:
+    review = workflow_step(WORKSPACE_ROOT / "skills" / workflow / "SKILL.md", "Review")
+    assert (
+        "apply the spent-budget stop in "
+        "`${CLAUDE_PLUGIN_ROOT}/workflows/contracts/run-state.md`" in review
     )
-    assert len(section) == 2, f"{rel(path)} lacks the extra-cycle route"
-    rule = section[1].split("\n", 1)[0]
-    assert '"Supervisor-authorized additional consensus-review cycle"' in rule
-    assert "run-state.md" in rule
-    assert "owns authorization, dispatch, result persistence, routing" in rule
-    for duplicated_rule in (
-        "signed-entry and consumed-allowance gate",
-        "CAPPED_REVIEW_COMPLETE",
-        "clean reviewed head with no fix commit",
-        "no second extension",
-    ):
-        assert duplicated_rule not in rule
-
-
-@pytest.mark.parametrize("path", ADDITIONAL_REVIEW_SUPERVISORS, ids=rel)
-def test_additional_review_supervisor_keeps_signed_authorization(path: Path) -> None:
-    section = read(path).split("## Additional review authorization", 1)
-    assert len(section) == 2, f"{rel(path)} lacks authorization rules"
-    rule = section[1].split("## Before kickoff", 1)[0]
-    for field in (
-        "Role: supervisor",
-        "Agent or session identifier:",
-        "Timestamp (UTC):",
-        "Run ID:",
-        "Repository:",
-        "Fixed commit:",
-        "Supporting review links:",
-        "Supporting fix links:",
-        "Rationale:",
-        "Limit: one additional review-and-fix cycle",
-    ):
-        assert field in rule, f"{rel(path)} omits {field}"
-    assert "Rising scores alone are insufficient" in rule
-    assert "additional_review.supervisor_identifier" in rule
-    assert "supervisor_identity_source" in rule
-    assert "authorization comment never establishes or changes the anchor" in rule
-    assert "authenticated parent-agent messaging" in rule
-    assert "sponsor-approved relay" in rule
-    assert "shared checkout file is insufficient" in rule
-    assert "accepts only the URL received through one of those trusted channels" in rule
-    assert "binds the specific authorization body" in rule
-    assert "authenticated parent-agent authorization-URL handoff below" in read(path)
-    authority = (
-        read(path)
-        .split("## Authority", 1)[1]
-        .split("## Additional review authorization", 1)[0]
+    rule = (
+        read(RUN_STATE)
+        .split("### Spent consensus-review budget", 1)[1]
+        .split("## Plan comment", 1)[0]
     )
-    exhaustive = authority.split("These are the only additional", 1)[1]
-    assert "deliver the bounded authorization URL" in exhaustive
-    assert "authenticated\nparent-agent messaging" in exhaustive
-    assert "Never edit the manager's record" in rule
-    assert "terminal snapshot" in rule
-
-
-@pytest.mark.parametrize("path", ADDITIONAL_REVIEW_KICKOFFS, ids=rel)
-def test_supervised_kickoff_supplies_identity_anchor(path: Path) -> None:
-    source = read(path)
-    prompt = source.split("```text", 1)[1].split("```", 1)[0]
-    slots = source.split("## Slots", 1)[1].split("## Before sending", 1)[0]
-    for field in (
-        "Supervisor identifier: <SUPERVISOR IDENTIFIER>.",
-        "Supervisor identity source: <SUPERVISOR IDENTITY SOURCE>.",
-    ):
-        assert field in prompt
-    assert "`<SUPERVISOR IDENTIFIER>`" in slots
-    assert "`<SUPERVISOR IDENTITY SOURCE>`" in slots
-    assert "required for a supervised run" in slots
-    assert "every repository's first coordination record" in source
-
-
-@pytest.mark.parametrize("path", ADDITIONAL_REVIEW_HEADLESS, ids=rel)
-def test_headless_authorization_handoff_is_bounded_and_authenticated(
-    path: Path,
-) -> None:
-    section = (
-        read(path)
-        .split("## Additional-review authorization URL handoff", 1)[1]
-        .split("## Confirmed interrupt and stop", 1)[0]
-    )
-    normalized = " ".join(section.split())
-    for rule in (
-        "never sends this URL by writing it into the shared checkout",
-        "raw process resume",
-        "do not prove that the supervisor anchored at kickoff supplied the URL",
-        "authenticated parent-agent messaging",
-        "use the complete Sponsor relay procedure",
-        "approval source is the attribution evidence",
-        "Never treat the posted comment",
-        "operation lock as proof",
-    ):
-        assert rule in normalized, f"{rel(path)} omits headless handoff rule: {rule}"
-    assert "authorization-url.txt" not in section
-
-
-@pytest.mark.parametrize("path", ADDITIONAL_REVIEW_AGENTS, ids=rel)
-def test_additional_review_agents_accept_only_the_cap(path: Path) -> None:
-    rule = read(path)
-    assert "caller-declared single-cycle cap" in rule
-    assert "no instruction to produce a clean result" in rule
-
-
-def test_additional_review_record_is_durable_and_separate() -> None:
-    source = read(RUN_STATE)
-    match = MARKER_JSON_RE.search(source)
-    assert match is not None
-    record = json.loads(match.group(1))
-    allowance = record["repos"][0]["additional_review"]
-    assert set(allowance) == {
-        "supervisor_identifier",
-        "supervisor_identity_source",
-        "authorization_url",
-        "reviewed_commit",
-        "review_result",
-        "fix_commit",
-        "consumed",
-    }
-    assert allowance["consumed"] is False
-    assert allowance["supervisor_identifier"] is None
-    assert allowance["supervisor_identity_source"] is None
-    assert "before the run begins" in source
-    assert "first coordination record" in source
-    assert "began without this trusted anchor cannot use the exception" in source
-    section = source.split(
-        "### Supervisor-authorized additional consensus-review cycle", 1
-    )[1]
-    assert "previously recorded trusted supervisor identity anchor" in section
-    assert "must exactly match `additional_review.supervisor_identifier`" in section
-    assert "exact URL delivered through authenticated parent-agent metadata" in section
-    assert "shared checkout file or process resume" in section
-    assert "Reject a URL discovered from GitHub" in section
-    assert "an identifier that appears only in the comment" in section
-    assert "do not increment `review_invocations`" in section
-    assert "post and read it back before dispatch" in section
-    assert "An already consumed allowance cannot authorize another dispatch" in section
-    assert "including after resumption" in section
-    assert "Every other signal, a fix commit" in section
-    assert "stops `BLOCKED` for sponsor disposition" in section
-
-
-def test_additional_review_result_has_exact_failure_aware_schema() -> None:
-    source = read(RUN_STATE)
-    section = source.split("`review_result` is `null`", 1)[1].split(
-        "- `review_invocations`", 1
-    )[0]
-    result = documented_additional_review_result(source)
-    assert set(result) == {
-        "disposition",
-        "toolchain",
-        "capability_version",
-        "terminal_signal",
-    }
-    assert set(result["terminal_signal"]) == {"signal", "cycle", "details"}
-    assert result["terminal_signal"]["cycle"] == 4
-    assert result["terminal_signal"]["details"] == {}
-    for rule in (
-        "complete fenced `consensus-review-signal` JSON object",
-        "`terminal_signal.cycle` is the integer returned by the capability",
-        "rather than a fixed cycle number",
-        "without adding, removing, renaming, or translating any field",
-        "`fixer_result`, `workflow_outcome`, and `uncommitted_paths`",
-        "Claude's `fixer_outcome`",
-        "`toolchain` and `capability_version`",
-        "one explicit exception",
-        "native score and status",
-        "Do not copy either value into another field",
-    ):
-        assert rule in section
-
-
-def test_additional_review_preserves_later_cycle_terminal_signal_verbatim() -> None:
-    source = read(RUN_STATE)
-    marker_match = MARKER_JSON_RE.search(source)
-    assert marker_match is not None
-    record = json.loads(marker_match.group(1))
-
-    review_result = documented_additional_review_result(source)
-    assert "Persist the returned fenced terminal JSON unchanged" in source
-
-    record["repos"][0]["additional_review"]["review_result"] = review_result
-    recovered = json.loads(json.dumps(record))
-    recovered_signal = recovered["repos"][0]["additional_review"]["review_result"][
-        "terminal_signal"
-    ]
-    assert recovered_signal == review_result["terminal_signal"]
-    assert recovered_signal["cycle"] == 4
+    assert "needs a disposition under the finding policy remains open" in rule
+    assert "stop `BLOCKED`" in rule
+    assert (
+        "Set `details.question` to exactly "
+        "`Review budget spent with open findings: <finding IDs>`."
+    ) in rule
 
 
 # PM-124: one run may span any participating set, while each contract stays
@@ -2989,13 +2756,10 @@ def test_i4_feature_freeze_verify_and_head_change(port: str) -> None:
     )
     assert "Sandbox section" in manager and "Regression Guard commands" in manager
     assert "Compare every live head" in manager
-    assert "A test-only change outside this one automatic round" in manager
-    assert "product-code change returns through review" in manager
+    assert "Any changed head returns through review before freeze" in manager
     assert "posts its own result" in manager
     assert "coverage check" in manager.lower()
-    assert "baseline and frozen code" in verification
     assert "Every new or modified test case" in verification
-    assert "Old tests the spec names as superseded" in verification
     assert "canonical fixture" in verification.lower()
     assert "gh pr comment --body-file" in read(verifier)
 
@@ -3088,7 +2852,6 @@ def test_am1_marker_contract_and_record_cadence() -> None:
     assert "Markers are records, not authority" in state
     assert "at every phase change and whenever a pull request opens" in state
     assert "The review\ncapability's own marker" in state
-    assert "authenticated URL handoff" in state
     assert "supervisor-record" not in state
     record = json.loads(MARKER_JSON_RE.search(state).group(1))  # type: ignore[union-attr]
     snapshot = json.loads(SNAPSHOT_JSON_RE.search(state).group(1))  # type: ignore[union-attr]
@@ -3175,7 +2938,6 @@ def test_i4_supervisor_decision_and_preserved_interrupts(port: str) -> None:
     assert "sponsor-approved literal edit" in supervisor
     assert "## Evidence-review recovery triage" not in supervisor
     assert "I-6" in rules and "I-7" in rules
-    assert "## Additional review authorization" in supervisor
 
 
 def test_i4_record_example_and_review_budget_survive() -> None:
@@ -3185,7 +2947,6 @@ def test_i4_record_example_and_review_budget_survive() -> None:
     record = json.loads(match.group(1))
     assert record["workflow"] == "change-set-orchestrate"
     assert record["phase"] == "implement"
-    assert record["repos"][0]["additional_review"]["consumed"] is False
     assert "evidence_review" not in record["repos"][0]
     assert "plan" in record and "review_invocations" in record
     gate = state.split("### Review invocation gate", 1)[1]
@@ -3216,11 +2977,9 @@ def test_i4_change_set_keeps_verifier_handoff_without_audit(port: str) -> None:
 
 
 @pytest.mark.parametrize("port", (".",))
-def test_i4_supervisor_preserves_review_exception_and_interrupts(port: str) -> None:
+def test_i4_supervisor_preserves_readiness_authority_and_interrupts(port: str) -> None:
     root = WORKSPACE_ROOT / port / "skills/supervise"
     supervisor = read(root / "SKILL.md")
-    assert "one additional review cycle" in supervisor
-    assert "supervisor_identifier" in supervisor
     assert "standing authority to edit the run issue and its sub-issues" in supervisor
     rules = read(root / "references/interrupt-rules.md")
     for code in ("I-5", "I-6", "I-7"):
@@ -3254,45 +3013,10 @@ def test_i4_feature_terminal_signals_use_verifier_verdicts(port: str) -> None:
         if line.startswith("| `DEPENDENCY_MISSING`")
     )
     assert "reproduced product defect or broken guard" in failed
-    assert (
-        "unapproved surviving `gap` or `not_verified` requires a sponsor exception"
-        in failed
-    )
+    assert "unresolved `gap` or `not_verified` requires a sponsor exception" in failed
     assert "underived" not in failed
     assert "review capability" in dependency
     assert "evidence-review" not in dependency
-
-
-@pytest.mark.parametrize("port", (".",))
-def test_feature_test_only_gap_fix_reverifies_without_separate_review(
-    port: str,
-) -> None:
-    root = WORKSPACE_ROOT / port / "skills/feature-orchestrate"
-    manager = read(root / "SKILL.md")
-    verification = read(root / "references/verification.md")
-    multi = read(root / "references/multi-repository.md")
-    result = read(root / "references/result-comment.md")
-    verify_step = workflow_step(root / "SKILL.md", "Verify")
-    ready_step = workflow_step(root / "SKILL.md", "Merge-ready")
-    for rule in (
-        "automatically dispatch exactly one test-only fix round",
-        "no sponsor checkpoint and no review-budget charge",
-        "only tests addressing those rows",
-        (
-            "re-verify every affected criterion and its paired sponsor "
-            "row without a separate review"
-        ),
-    ):
-        assert rule in verify_step
-    assert "automatic test-only fix round" in ready_step
-    assert "paired sponsor row was re-verified" in ready_step
-    assert (
-        "For a `gap` or coverage-row `not_verified`, automatically dispatch exactly one"
-        in verification
-    )
-    assert "re-verify affected criteria and their paired sponsor rows" in multi
-    assert "**Reviewed product head:**" in result
-    assert "7. **Freeze.**" in manager
 
 
 @pytest.mark.parametrize("port", (".",))
@@ -3307,16 +3031,13 @@ def test_feature_sponsor_exception_precedes_merge_ready(port: str) -> None:
     assert "nullable `waiting_on` checkpoint field" in records
     verify_step = workflow_step(root / "SKILL.md", "Verify")
     ready_step = workflow_step(root / "SKILL.md", "Merge-ready")
-    assert (
-        "A surviving gap, a coverage row a test cannot close, or a "
-        "criterion-row `not_verified`"
-    ) in verify_step
+    assert ("A `gap` or `not_verified` criterion or coverage row") in verify_step
     assert "`orchestration-decision` marker and read back" in verify_step
     assert (
         "amend the criterion, override the exact rows with a reason, or stop"
         in verify_step
     )
-    assert "without that exception cannot enter merge-ready" in ready_step
+    assert "requires that exception before merge-ready" in ready_step
     assert (
         "Keep all participating pull requests" not in ready_step
         or "draft" in ready_step
@@ -3345,11 +3066,8 @@ def test_corrective_run_preserves_change_set_routing_and_comment_rules(
         ),
         "dispositions differ while the comments ran different checks",
         "stop `BLOCKED`, naming the criterion and every applicable comment",
-        (
-            "A `not_verified` or `underived` row qualifies for exactly "
-            "one automatic test-only fix round"
-        ),
-        "a `fail` never qualifies",
+        "A `not_verified` or `underived` row keeps the pull request draft",
+        "Any repair commit requires a new current-head review before verification",
     ):
         assert rule in verify
     for rule in (
@@ -3370,23 +3088,6 @@ def test_corrective_run_preserves_claude_review_budget_and_verifier_tools() -> N
     assert agent_frontmatter(claude / "agents/feature-verify-agent.md")["tools"] == (
         "Read, Grep, Glob, Bash"
     )
-
-
-def test_feature_test_only_exception_is_narrow_in_shared_state() -> None:
-    state = read(RUN_STATE)
-    assert (
-        "A moved or uncovered head requires review, except for the feature workflow"
-        in state
-    )
-    feature = state.split("## Feature participating-set identity", 1)[1]
-    assert "sole exception to a new current-head review" in feature
-    assert "only tests addressing those rows" in feature
-    assert (
-        "Another test-only change, a documentation change, or a product-code change"
-        in feature
-    )
-    for copy in vendored_copies("run-state.md"):
-        assert read(copy) == state
 
 
 @pytest.mark.parametrize("port", (".",))
@@ -3411,11 +3112,8 @@ def test_pm237_verification_routes_are_pinned_in_both_ports(port: str) -> None:
         else WORKSPACE_ROOT / "agents/change-set-verify-agent.md"
     )
 
-    # AC-1 and AC-2: automatic proof repair, then an explicit exception.
-    assert "automatically dispatch exactly one test-only fix round" in feature
-    assert "no sponsor checkpoint and no review-budget charge" in feature
-    assert "re-verify every affected criterion and its paired sponsor row" in feature
-    assert "surviving gap, a coverage row a test cannot close" in feature
+    # Proof gaps still require an explicit exception.
+    assert "A `gap` or `not_verified` criterion or coverage row" in feature
     assert "`orchestration-decision` marker and read back" in feature
     assert "override the exact rows with a reason, or stop" in feature
     assert "recorded sponsor exception for a surviving or uncloseable" in supervisor
@@ -3436,11 +3134,6 @@ def test_pm237_verification_routes_are_pinned_in_both_ports(port: str) -> None:
         assert all(token not in text for token in retired)
     assert "**Outcome:** pass | fail" in feature_result
 
-    # AC-4: only verifier-named, decidable change-set rows get the round.
-    assert "`not_verified` or `underived` row qualifies for exactly one" in change
-    assert "the verifier names a test that would decide the criterion" in change
-    assert "a `fail` never qualifies" in change
-    assert "without a review invocation or sponsor checkpoint" in change
     assert "read-back `orchestration-decision` sponsor exception" in change
 
     # AC-5 and AC-6: pair disposition and paired re-verification agree.
@@ -3464,8 +3157,6 @@ def test_pm237_verification_routes_are_pinned_in_both_ports(port: str) -> None:
         "Re-verify this row whenever its paired criterion is re-verified"
         in change_result
     )
-    assert "re-verify every affected criterion and its paired sponsor row" in feature
-    assert "re-verify affected criteria and their paired sponsor rows" in change
 
 
 def test_review_invocation_gate_still_persists_before_dispatch() -> None:
@@ -3611,50 +3302,33 @@ def test_sponsor_judgement_workflow_routes_and_reports(port: str) -> None:
     assert "Reject any criterion marked `— sponsor judgement:`" in chore
 
 
-@pytest.mark.parametrize("port", (".",))
-def test_pm237_reviewed_test_only_head_and_override_reach_merge_ready(
-    port: str,
-) -> None:
-    root = WORKSPACE_ROOT / port / "skills/change-set-orchestrate"
-    manager = read(root / "SKILL.md")
-    ready = workflow_step(root / "SKILL.md", "Merge-ready")
-    verify = workflow_step(root / "SKILL.md", "Verify")
-    assert (
-        "Before dispatch, persist this repository’s proof_repair state as consumed"
-        in verify
-    )
-    assert "a consumed round cannot be dispatched again" in verify
-    assert (
-        "clean review at its current head or its consumed automatic test-only fix round"
-        in ready
-    )
-    assert "fresh verification of affected criteria and paired sponsor rows" in read(
-        RUN_STATE
-    )
-    assert (
-        "bound to the exact current head and named rows with matching dispositions"
-        in ready
-    )
-    assert "A moved head returns to review and verification unless" in ready
-    assert (
-        "An override at an unchanged head remains valid while "
-        "its named rows keep their dispositions" in ready
-    )
-    assert "READY_TO_MERGE" in manager
-
-
-@pytest.mark.parametrize("port", (".",))
-def test_pm237_repair_round_persisted_for_feature_and_change_set(port: str) -> None:
-    skills = WORKSPACE_ROOT / port / "skills"
-    feature = read(skills / "feature-orchestrate/SKILL.md")
-    change = read(skills / "change-set-orchestrate/SKILL.md")
+@pytest.mark.parametrize("workflow", ("change-set-orchestrate", "feature-orchestrate"))
+def test_a_changed_head_requires_review_again(workflow: str) -> None:
+    skill = WORKSPACE_ROOT / "skills" / workflow / "SKILL.md"
+    ready = workflow_step(skill, "Merge-ready")
+    verify = workflow_step(skill, "Verify")
+    if workflow == "change-set-orchestrate":
+        assert "clean review at its current head" in ready
+        assert "Any repair commit requires a new current-head review" in verify
+        assert "A moved head returns to review and verification." in ready
+    else:
+        assert "a clean review covers the current head" in ready
+        assert "Any changed head returns through review before freeze" in verify
     state = read(RUN_STATE)
-    assert "persist each repository’s proof_repair as consumed" in feature
-    assert "never dispatch a second automatic round" in feature
-    assert "proof_repair state as consumed" in change
-    assert "Never reset `consumed` in this run" in state
-    assert "If dispatch was interrupted, resume that same round" in state
-    assert "superseding full result URL" in state
+    assert "A moved or uncovered head requires review." in state
+    assert "Every changed head requires a new current-head review." in state
+
+
+def test_change_set_verifier_limits_prior_proof_to_relevant_rows() -> None:
+    agent = read(CLAUDE_AGENTS_DIR / "change-set-verify-agent.md")
+    assert "every earlier verification comment" not in agent
+    assert "Account for every earlier round" not in agent
+    assert "Separate counts by SHA" not in agent
+    assert "only when needed for `Supersedes` and row-replacement fields" in agent
+    assert "carry forward corrective-run evidence" in agent
+    assert "exact URL supplied for an explicit same-head correction" in agent
+    assert "fails against the baseline" in agent
+    assert "**Dispositions at <short sha>:**" not in read(VERIFICATION_COMMENT)
 
 
 def test_pm237_override_marker_binds_current_heads_and_row_dispositions() -> None:
@@ -3702,17 +3376,11 @@ def test_pm237_coverage_rows_remain_visible_without_structured_ids(port: str) ->
     verification = read(root / "verification.md")
     result = read(root / "result-comment.md")
     state = read(RUN_STATE)
-    for kind in (
+    coverage = verification.split("## Coverage check", 1)[1].split("## Outcome", 1)[0]
+    assert re.findall(r"^\| `([a-z-]+)` \|", coverage, re.MULTILINE) == [
         "frozen-tests",
         "old-code-tests",
-        "superseded-frozen",
-        "superseded-old",
-    ):
-        assert f"| `{kind}` |" in verification
-    assert (
-        "report the four coverage kinds below with their dispositions and evidence"
-        in verification
-    )
+    ]
     assert "A skipped row still states its reason" in verification
     assert "| Source issue | Criterion | Verdict | Locator |" in result
     assert (
@@ -3742,7 +3410,6 @@ def test_pm237_duplicate_feature_ac1_rows_keep_source_issue(port: str) -> None:
     root = WORKSPACE_ROOT / port / "skills/feature-orchestrate"
     verification = read(root / "references/verification.md")
     result = read(root / "references/result-comment.md")
-    manager = read(root / "SKILL.md")
     state = read(RUN_STATE)
     assert "Two source issues\nmay each have `AC-1`" in verification
     assert "`owner/alpha#11` and `owner/beta#22` both define `AC-1`" in result
@@ -3751,11 +3418,6 @@ def test_pm237_duplicate_feature_ac1_rows_keep_source_issue(port: str) -> None:
         in result
     )
     assert result.count("| `<owner/repo#n>` | AC-1 |") == 2
-    assert (
-        "affected eligible rows named with source issue `owner/repo#n` beside `AC-n`"
-        in manager
-    )
-    assert "each affected eligible row with its source issue `owner/repo#n`" in state
     assert (
         "each affected criterion or coverage row with its source issue `owner/repo#n`"
         in state
@@ -4288,7 +3950,7 @@ def test_named_child_template_resolves_every_field() -> None:
 
 
 @pytest.mark.parametrize("port", ["."])
-def test_named_child_precedence_and_provenance_do_not_drift(port: str) -> None:
+def test_named_child_precedence_does_not_drift(port: str) -> None:
     root = WORKSPACE_ROOT / port / "skills"
     for skill in ("change-set-orchestrate", "feature-orchestrate", "chore-orchestrate"):
         text = read(root / skill / "SKILL.md")
@@ -4321,17 +3983,6 @@ def test_named_child_precedence_and_provenance_do_not_drift(port: str) -> None:
             "reads two profiles",
         ):
             assert old not in text, (path, old)
-    for skill in (
-        "change-set-orchestrate",
-        "feature-orchestrate",
-        "chore-orchestrate",
-        "supervise",
-    ):
-        for name in ("run-state.md", "status-block.md"):
-            text = read(root / skill / "references" / name)
-            assert "named child block" in text and "default child block" in text
-            assert "resolved-profile prose" in text
-            assert "owner/repo" in text
 
 
 def test_corrective_verification_replacements_cover_inputs_and_checks() -> None:
@@ -4440,59 +4091,39 @@ def test_corrective_verifiers_prioritize_reuse_and_attribute_results() -> None:
         assert "Regression Guards, quality commands and any coverage rows" in last
 
 
-@pytest.mark.parametrize(
-    ("index", "paragraph"),
-    enumerate(
-        (
-            (
-                "A superseded test is an existing test that the change deletes, or "
-                "whose assertion becomes false for its existing input. An existing "
-                "test the change edits so that it still holds for its existing "
-                "input is a modified test, not a superseded one. A modified test's "
-                "counterpart is the test with the same file path and the same test "
-                "name at the frozen head; a renamed or moved test has no "
-                "counterpart. When every old test the spec names as superseded for "
-                "a criterion has a counterpart with a case that fails on old code "
-                "in that criterion's `old-code-tests` row, `superseded-frozen` is "
-                "`skipped` with the reason `modified counterpart fails on old "
-                "code`. Otherwise the row applies as the table states."
-            ),
-            (
-                "A legacy guard case is a case of a modified test whose input is "
-                "the input the test's baseline version reads, unchanged at the "
-                "frozen head. Legacy guard cases are not mapped to the criterion "
-                "for `old-code-tests`; they still run in `frozen-tests`, and the "
-                "`old-code-tests` row's evidence names each case it excludes. A "
-                "criterion whose only mapped cases are legacy guard cases is a "
-                "`gap` in `old-code-tests`."
-            ),
-            (
-                "A preservation case is a case of a new test that restores an "
-                "assertion of a deleted old test, where that assertion still holds "
-                "at the frozen head. It is not mapped to the criterion for "
-                "`old-code-tests` when it passes on old code and fails at the "
-                "frozen head once the behavior it guards is broken in a scratch "
-                "worktree. It still runs in `frozen-tests`, and the "
-                "`old-code-tests` row's evidence names the case, the deleted test "
-                "and the failing mutation. When no other mapped test case or "
-                "command for the criterion fails on old code, `old-code-tests` is "
-                "a `gap`."
-            ),
-        )
-    ),
-)
-def test_superseded_test_contract_follows_coverage_table(
-    index: int, paragraph: str
-) -> None:
+def test_feature_coverage_guard_exclusions() -> None:
     verification = read(
         WORKSPACE_ROOT / "skills/feature-orchestrate/references/verification.md"
     )
     coverage = verification.split("## Coverage check", 1)[1].split("## Outcome", 1)[0]
-    table_end = (
-        "| `superseded-old` | Those old tests on old code | pass | `not_verified` |"
-    )
-    following_paragraphs = coverage.split(table_end, 1)[1].strip().split("\n\n")[:3]
-    assert paragraph == " ".join(following_paragraphs[index].split())
+    after_table = coverage.split(
+        "| `old-code-tests` | Every new or modified test case mapped to the criterion, "
+        "on old code | fails | `gap` |",
+        1,
+    )[1]
+    paragraphs = [" ".join(part.split()) for part in after_table.strip().split("\n\n")]
+    assert paragraphs[:2] == [
+        (
+            "A legacy guard case is a case of a modified test whose input is the "
+            "input the test's baseline version reads, unchanged at the frozen head. "
+            "Legacy guard cases are not mapped to the criterion for "
+            "`old-code-tests`; they still run in `frozen-tests`, and the "
+            "`old-code-tests` row's evidence names each case it excludes. A "
+            "criterion whose only mapped cases are legacy guard cases is a `gap` in "
+            "`old-code-tests`."
+        ),
+        (
+            "A preservation case is a case of a new test that restores an assertion "
+            "of a deleted old test, where that assertion still holds at the frozen "
+            "head. It is not mapped to the criterion for `old-code-tests` when it "
+            "passes on old code and fails at the frozen head once the behavior it "
+            "guards is broken in a scratch worktree. It still runs in "
+            "`frozen-tests`, and the `old-code-tests` row's evidence names the "
+            "case, the deleted test and the failing mutation. When no other mapped "
+            "test case or command for the criterion fails on old code, "
+            "`old-code-tests` is a `gap`."
+        ),
+    ]
 
 
 def test_noted_observations_stay_outside_review_dispositions() -> None:

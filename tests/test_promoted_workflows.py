@@ -132,7 +132,6 @@ def test_feature_run_state_preserves_decision_and_result_identity() -> None:
     assert "## Sponsor decision marker" in state
     assert "<!-- orchestration-decision" in state
     assert '"role":"supervisor"' in state
-    assert "supervisor_identifier" in state
     assert "`outcome`" in state and "`result_comment_url`" in state
     assert '"evidence_review":null' not in state
 

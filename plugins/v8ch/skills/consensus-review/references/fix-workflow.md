@@ -127,23 +127,15 @@ Report the outcome, the pushed SHAs (or an empty list), and the work-item
 records. The orchestrator routes, in this order — the first match wins, so two
 identical runs cannot end on different signals:
 
-1. Caller-declared single-cycle cap on a PR/MR — emit
-   `CAPPED_REVIEW_COMPLETE` with this review's URL, score, status, any pushed
-   fix commit SHAs, work items, `fixer_outcome`, `failed_commands`, and
-   `unproven_findings`. Include findings with no disposition or unconfirmed
-   mutation proof in `unproven_findings`; include failing quality commands in
-   `failed_commands`. On either failure, commit nothing and report an empty SHA
-   list. Do not start another review. This signal does not claim that a fix
-   commit has been reviewed or that findings closed.
-2. The fix log leaves a current finding with no disposition, or the fixer
+1. The fix log leaves a current finding with no disposition, or the fixer
    returned `MUTATION_UNPROVEN` — `BLOCKERS_REMAIN`, naming those findings,
    whatever the budget allows.
-3. Outcome `QUALITY_FAILURES` — `QUALITY_FAILURES` with the failing commands.
-4. Budget remaining — start the next review cycle rather than ending the run.
-5. Budget exhausted, findings remain `partial` or `work-item-required` —
+2. Outcome `QUALITY_FAILURES` — `QUALITY_FAILURES` with the failing commands.
+3. Budget remaining — start the next review cycle rather than ending the run.
+4. Budget exhausted, findings remain `partial` or `work-item-required` —
    `BLOCKERS_REMAIN`.
-6. Budget exhausted, commits were pushed, no `clean` review — `PUSH_COMPLETE`.
-7. Budget exhausted, nothing was committed (outcome `NO_CHANGE`) —
+5. Budget exhausted, commits were pushed, no `clean` review — `PUSH_COMPLETE`.
+6. Budget exhausted, nothing was committed (outcome `NO_CHANGE`) —
    `MAX_REVIEWS_REACHED`. `PUSH_COMPLETE` reports pushed commits and never
    applies here.
 

@@ -491,9 +491,6 @@ def test_agent_tooling_review_loop_contract_is_shared_and_bounded(
         assert "accept `agent-tooling-review`" in skill.lower()
         assert "workflows/contracts/agent-tooling-review-loop.md" in skill
         assert "never silently substitute another reviewer" in skill.lower()
-    kickoff = (skills / "supervise/templates/kickoff.md").read_text()
-    assert "omit both supervisor identity lines" in kickoff
-    assert "chore records omit `additional_review`" in kickoff
 
 
 @pytest.mark.parametrize("port", ["plugins/v8ch"])
@@ -527,7 +524,7 @@ def test_agent_tooling_review_loop_contract_acceptance(port: str) -> None:
     for workflow in ("change-set-orchestrate", "feature-orchestrate"):
         skill = (skills / workflow / "SKILL.md").read_text()
         assert "supported only by `chore-orchestrate`" not in skill
-        assert "extra cycle does not apply to `agent-tooling-review`" in skill
+        assert "a remaining in-scope major or blocking finding stops `BLOCKED`" in skill
         assert "no open blocking or major finding" in skill
         agent = root / (
             f"skills/{workflow}/agents/review-agent.md"

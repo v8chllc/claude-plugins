@@ -1,15 +1,3 @@
----
-type: Feature
-status: <draft | revised | superseded>
-version: 1
-created: <YYYY-MM-DD>
-updated: <YYYY-MM-DD>
-source: <start-from-request | capture-existing-plan | revision>
-tracking: []
-supersedes: null
-related: []
----
-
 # Feature: <Title>
 
 ## Summary

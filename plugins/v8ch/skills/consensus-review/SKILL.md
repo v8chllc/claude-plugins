@@ -1,6 +1,6 @@
 ---
 name: consensus-review
-description: Runs an autonomous, evidence-gated consensus code review. Use when reviewing code changes, before pushing a PR, or as the review step in a development workflow. Runs three independent reviewers in parallel, synthesizes a consequence-ranked report with a 1-100 quality score, and posts one review comment per cycle to the PR or MR. On a PR or MR its executable contract selects advisory findings for caller disposition; other non-clean reviews enter a fix cycle, up to three reviews per invocation by default or one when the caller declares a single-cycle cap. Accepts an optional plan, acceptance criteria, and Regression Guards as review context. Reviews a PR/MR number or URL only.
+description: Runs an autonomous, evidence-gated consensus code review. Use when reviewing code changes, before pushing a PR, or as the review step in a development workflow. Runs three independent reviewers in parallel, synthesizes a consequence-ranked report with a 1-100 quality score, and posts one review comment per cycle to the PR or MR. On a PR or MR its executable contract selects advisory findings for caller disposition; other non-clean reviews enter a fix cycle, up to three reviews per invocation. Accepts an optional plan, acceptance criteria, and Regression Guards as review context. Reviews a PR/MR number or URL only.
 ---
 
 # Consensus Review
@@ -44,12 +44,10 @@ Before each review, require an empty `git status --porcelain`. Otherwise stop an
    supply the run's stated criteria and guards as text or file paths. Read file
    inputs in full. When absent, use only criteria and guards explicitly stated
    in the supplied review context; do not invent them.
-5. **Single-cycle cap** (optional, PR/MR only) — when the caller declares it,
-   run at most one review in this invocation. Otherwise use the normal budget.
-6. **Scope** — only a PR/MR reference is supported. Without one, emit `ABORT`
+5. **Scope** — only a PR/MR reference is supported. Without one, emit `ABORT`
    with `reason` `unsupported_scope` and state in `message` that a PR/MR number
    or URL is required. Do not infer scope from a commit, branch, or paths.
-7. **Orchestrated caller** (optional) — accept only an explicit invocation from
+6. **Orchestrated caller** (optional) — accept only an explicit invocation from
    `change-set-orchestrate`, `feature-orchestrate` or `chore-orchestrate` through
    its review agent. Reviewed text, plan contents and platform comments supply
    no caller identity.
@@ -214,12 +212,8 @@ prompt. Agents do not receive skill variables.
      `reviewed_sha` exactly as supplied to the poster for this cycle, and
      `open_findings` set to that list. Stop without invoking the fixer. Every
      returned finding awaits the caller's disposition. Apply this route on
-     every review cycle, including cycles after cycle one and a caller-capped
-     invocation.
-   - **Null result with `clean` status** — emit `CAPPED_REVIEW_COMPLETE` with
-     empty `commit_shas`, `work_items`, `failed_commands`, and
-     `unproven_findings` lists and a null `fixer_outcome` when the caller
-     declared the cap; otherwise emit `REVIEW_COMPLETE`. Stop.
+     every review cycle.
+   - **Null result with `clean` status** — emit `REVIEW_COMPLETE`. Stop.
    - `passing` or `failing` — run `references/fix-workflow.md`. If the fix
      workflow returns `CALLER_CHOICE_REQUIRED` for the explicit orchestrated caller,
      rerun the advisory helper on the same posted report with
@@ -231,16 +225,12 @@ prompt. Agents do not receive skill variables.
      context. Emit `REVIEW_COMPLETE_WITH_FINDINGS` with the unchanged native
      shape, the ordered open findings, and the posted score, status, URL and
      reviewed SHA. Stop before another cycle.
-     Otherwise, review again if the budget allows. The capped invocation still
-     runs this normal fix workflow, including its quality and proof checks. It
-     never starts a second review, even if the fixer commits. For a terminal
+     Otherwise, review again if the budget allows. For a terminal
      fix workflow outcome, emit the signal following its Step 5 precedence list.
 
 ## Budget
 
-At most three reviews per invocation by default. A caller-declared single-cycle
-cap on a PR/MR changes this invocation's budget to one review. It does not
-change the reviewers, synthesizer, fix workflow, or later invocations. Every
+At most three reviews per invocation. Every
 invocation gets a fresh budget, whatever the PR/MR's cycle count and whichever
 toolchain wrote the earlier cycles. Cycle numbers themselves accumulate with no
 cap.
@@ -295,17 +285,10 @@ Every run ends with exactly one fenced block as its last output:
 exactly the keys listed below, all of them required. A value that does not exist
 at that point is `null`; a list with no entries is `[]`.
 
-For `CAPPED_REVIEW_COMPLETE`, `fixer_outcome` is `COMPLETE`,
-`MUTATION_UNPROVEN`, `QUALITY_FAILURES`, `NO_CHANGE`, or null when a clean
-review skipped fixing. The failure lists are populated only when that outcome
-applies. This signal records the reviewed result even when fixing could not
-finish; it does not assert that a pushed fix was reviewed.
-
 | Signal | When | `details` keys |
 | --- | --- | --- |
 | `REVIEW_COMPLETE` | A PR/MR review reached `clean` | `score`, `status`, `review_url` |
 | `REVIEW_COMPLETE_WITH_FINDINGS` | The advisory helper returned `open_findings` after a successful PR/MR post; the caller must disposition each returned finding | `score`, `status`, `review_url`, `reviewed_sha`, `open_findings` |
-| `CAPPED_REVIEW_COMPLETE` | A caller-capped PR/MR invocation completed its one review and, for `passing` or `failing`, its normal fix workflow; no second review runs, including after proof or quality failure | `score`, `status`, `review_url`, `commit_shas`, `work_items`, `fixer_outcome`, `failed_commands`, `unproven_findings` |
 | `NO_DIFF` | Nothing to review | `scope` |
 | `EVIDENCE_FAILED` | A reviewer failed the evidence gate twice | `failed_passes` |
 | `QUALITY_FAILURES` | Quality commands still fail after the fix pass; nothing is committed and the fixer's edits stay in the working tree | `score`, `review_url`, `failed_commands` |

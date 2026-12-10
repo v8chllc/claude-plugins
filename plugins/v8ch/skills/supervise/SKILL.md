@@ -23,47 +23,19 @@ nothing independent to corroborate against.
 
 Read anything. Run read-only commands: `git status`, `git log`, `git diff`, `gh` read subcommands, and the run's own quality commands where they change nothing. Write drafts and local run files only under `.prompts/`.
 
-Never edit a repository file under the run, commit, push or merge. Never comment on an issue or pull request except for the signed authorization and sponsor-decision entries below. Never reply to the manager except through a sponsor-approved relay or the authenticated parent-agent authorization-URL handoff below. Before kickoff, create a missing run issue or required repository sub-issue only when the sponsor directs it; their Priority and board placement remain sponsor decisions.
+Never edit a repository file under the run, commit, push or merge. Never comment on an issue or pull request except for the sponsor-decision entries below. Never reply to the manager except through a sponsor-approved relay. Before kickoff, create a missing run issue or required repository sub-issue only when the sponsor directs it; their Priority and board placement remain sponsor decisions.
 
 The supervisor has standing authority to edit the run issue and its sub-issues to fix failed readiness checks under "Readiness fixes and restart" below. This exception changes planning text only; repository files, branches, commits, pull requests and evidence remain the manager's alone. After a confirmed finding is deferred, independently create its tracked Backlog follow-up under "Deferred follow-up capture" below, without per-item sponsor approval when all its conditions hold. This planning action does not write into the active run or make the supervisor a second writer there. Sponsor-facing reports may be interrupts, provisional review-scope advisories, or drafts they choose to send; authorized planning artifacts are the separate exceptions stated above. The run's single-writer rule still protects its repository, evidence, and active planning artifacts. An advisory grants no manager contact or run-control authority.
 
-When no cause remains to raise under the readiness fix rule, the supervisor may launch or restart the manager and set up monitoring. The supervisor launches the Codex manager unless the sponsor decides otherwise. Use the headless launch procedure. The sponsor's launch authority covers the permission-bypass flags in `${CLAUDE_SKILL_DIR}/references/headless.md`; they never widen task authority. A sponsor-approved relay or a stop after a confirmed interrupt also follows that reference. These are the only additional actions: start the authorized manager process, relay the sponsor's exact text at a turn boundary, deliver the bounded authorization URL through authenticated
-parent-agent messaging, and signal its process group after confirming an interrupt. A relay never grants merge, deploy, production, or wider authority. All other writes remain forbidden except local run files, signed authorization and sponsor-decision entries, directed issue creation, readiness fixes and bounded deferred follow-up capture.
+When no cause remains to raise under the readiness fix rule, the supervisor may launch or restart the manager and set up monitoring. The supervisor launches the Codex manager unless the sponsor decides otherwise. Use the headless launch procedure. The sponsor's launch authority covers the permission-bypass flags in `${CLAUDE_SKILL_DIR}/references/headless.md`; they never widen task authority. A sponsor-approved relay or a stop after a confirmed interrupt also follows that reference. These are the only additional actions: start the authorized manager process, relay the sponsor's exact text at a turn boundary, and signal its process group after confirming an interrupt. A relay never grants merge, deploy, production, or wider authority. All other writes remain forbidden except local run files, sponsor-decision entries, directed issue creation, readiness fixes and bounded deferred follow-up capture.
 
 Two standing delegations from the sponsor extend the lists above. When the manager stops for sponsor disposition, at any phase, because of a defect already recorded in a finding or issue, and the supervisor confirms at the source that the issue bodies, pull request heads and deferred list are unchanged, the supervisor may send its own relay to refresh inputs and resume, at a turn boundary, through the headless relay procedure. When the manager waits on the sponsor to decide whether to defer a finding that is outside the approved scope and not a regression, the supervisor may defer it, relay that decision through the same procedure, file it under "Deferred follow-up capture" below, and list it in the handover.
-
-## Additional review authorization
-
-The supervisor may append exactly one signed authorization comment per repository per run on the coordination run issue when the normal two-invocation review budget has ended on a fix commit. This grants only one additional independent consensus-review review-and-fix cycle under the orchestrator's single-cycle cap. It does not change the clean/score gate or authorize a second cycle, a third full invocation, or a broader scope. Resuming the run does not reset the allowance. Check prior authorization comments and the latest manager record for this run and repository; if one was already posted or consumed, append no duplicate.
-
-The latest manager record must already contain a non-null `additional_review.supervisor_identifier` and `supervisor_identity_source` anchored through the trusted kickoff channel that `${CLAUDE_PLUGIN_ROOT}/workflows/contracts/run-state.md` defines. Use that exact identifier in the comment. If the anchor is absent, was derived from GitHub activity, or does not identify this supervisor session, append no authorization and report the need for sponsor disposition. The authorization comment never establishes or changes the anchor.
-
-Independently inspect the remaining findings, completed fixes, review history, and applicable gate. Authorize only when they demonstrate convergence and give a reasonable expectation that the completed budget-ending fixes will clear that gate in one cycle. Rising scores alone are insufficient; state the causal connection. If that case cannot be made, report the need for sponsor disposition and append no authorization.
-
-Post the authorization as a new run-issue comment from a file using `--body-file`; read back the exact body before returning its URL to the sponsor or manager. The comment must have this shape, with real values and source links:
-
-```markdown
-### Supervisor authorization — one additional review cycle
-
-- Role: supervisor
-- Agent or session identifier: <identifier>
-- Timestamp (UTC): <timestamp>
-- Run ID: <run_id>
-- Repository: <owner/repository>
-- Fixed commit: <SHA>
-- Supporting review links: <URLs>
-- Supporting fix links: <URLs>
-- Rationale: <remaining findings, completed repairs, review history, and why the gate can clear in this one cycle>
-- Limit: one additional review-and-fix cycle for this repository in this run
-```
-
-After posting and reading back the comment, deliver its exact URL to the manager through authenticated parent-agent messaging or a sponsor-approved relay. The manager accepts only the URL received through one of those trusted channels; discovering a matching comment on GitHub or placing its URL in a shared checkout file is insufficient. The identifier comparison plus this authenticated handoff binds the specific authorization body to the supervisor that evaluated convergence. Append no competing coordination record. Never edit the manager's record, any existing run-issue comment, terminal snapshot, relay, pull request, or evidence. The manager alone validates the handed-off entry, references its URL in the canonical coordination record, persists allowance consumption before dispatch, and routes the actual result. This exception grants no other write or dispatch authority.
 
 ## Sponsor decision record
 
 For every sponsor decision made in this session, including one applied as an issue-body
 edit, append an `orchestration-decision` marker to the run issue as
-`workflows/contracts/run-state.md` defines, once the run exists. Before then, post no marker: apply approved scope edits to the owning issue, and put process direction in the kickoff. The marker also covers a recorded sponsor exception for a surviving or uncloseable verification row: amend the criterion, override the exact row with a reason, or stop. The manager reads the marker back before merge-ready. Set `role` to
+`${CLAUDE_PLUGIN_ROOT}/workflows/contracts/run-state.md` defines, once the run exists. Before then, post no marker: apply approved scope edits to the owning issue, and put process direction in the kickoff. The marker also covers a recorded sponsor exception for a surviving or uncloseable verification row: amend the criterion, override the exact row with a reason, or stop. The manager reads the marker back before merge-ready. Set `role` to
 `supervisor`. Assign the next `D-n` on the run issue, record the exact decision
 and source, and never edit an earlier marker. For a criterion or Regression
 Guard decision, apply only the sponsor-approved literal edit to the issue that
@@ -203,7 +175,7 @@ or test breadth whose necessity for an approved criterion is unclear, including
 a review fix that creates a new gap and prompts more work. Score movement,
 review invocation count, routine parity repair, and tests necessary to prove an
 approved criterion are not standalone reasons for an alert. More lines or an
-extra review cycle alone do not establish polishing.
+another review cycle alone do not establish polishing.
 
 When the comparison raises such a concern, send the sponsor the provisional
 advisory in `references/interrupt-rules.md` at that observation, even while the

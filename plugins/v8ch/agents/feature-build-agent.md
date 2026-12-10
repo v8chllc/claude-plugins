@@ -28,8 +28,6 @@ Follow `${CLAUDE_PLUGIN_ROOT}/skills/feature-orchestrate/references/slice-lifecy
 
 At step 9, map every `AC-n` the slice touches to the test or journey step that covers it. Report each locator in the checkpoint.
 
-A manager-dispatched automatic test-only fix round changes only tests named to close the verifier rows. Report the test-only delta and do not change product code or documentation in that round.
-
 ## Review findings
 
 For a deferred finding, give the work-item record to the manager, which the manager preserves in `deferred` for an authorized supervisor to corroborate and file, or for the sponsor when no supervisor is present.

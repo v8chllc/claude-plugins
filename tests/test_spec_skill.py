@@ -78,18 +78,6 @@ def test_confirmed_spec_set_has_one_contract_section_at_fixed_placement() -> Non
     )
 
 
-FRONTMATTER_KEYS = [
-    "type",
-    "status",
-    "version",
-    "created",
-    "updated",
-    "source",
-    "tracking",
-    "supersedes",
-    "related",
-]
-
 EVIDENCE_LABELS = [
     "Decisions:",
     "Codebase findings:",
@@ -97,13 +85,6 @@ EVIDENCE_LABELS = [
     "Research:",
     "Assumptions:",
 ]
-
-
-def _template_frontmatter_lines(route: str) -> list[str]:
-    lines = TEMPLATES[route].read_text(encoding="utf-8").split("\n")
-    assert lines[0] == "---"
-    end = lines.index("---", 1)
-    return lines[1:end]
 
 
 def _flat(text: str) -> str:
@@ -120,32 +101,9 @@ def _section_body(text: str, heading: str) -> str:
 
 
 @pytest.mark.parametrize("route", TEMPLATES)
-def test_spec_template_frontmatter_has_exact_key_set_and_order(route: str) -> None:
-    keys = [
-        match.group(1)
-        for match in (
-            re.match(r"^([A-Za-z_][A-Za-z0-9_]*):", line)
-            for line in _template_frontmatter_lines(route)
-        )
-        if match
-    ]
-
-    assert keys == FRONTMATTER_KEYS
-
-
-@pytest.mark.parametrize("route", TEMPLATES)
-def test_spec_template_frontmatter_precedes_title_and_drops_summary_status(
-    route: str,
-) -> None:
+def test_spec_template_starts_with_route_title(route: str) -> None:
     template = TEMPLATES[route].read_text(encoding="utf-8")
-    lines = template.split("\n")
-    end = lines.index("---", 1)
-
-    assert lines[end + 1] == ""
-    assert lines[end + 2].startswith("# ")
-    assert not re.search(
-        r"^\s*[-*]?\s*Status:", _section_body(template, "## Summary"), flags=re.M
-    )
+    assert template.splitlines()[0] == f"# {route.capitalize()}: <Title>"
 
 
 @pytest.mark.parametrize("route", TEMPLATES)
@@ -168,15 +126,12 @@ def test_spec_template_source_and_evidence_bullets_are_exact_and_ordered(
     assert labels == EVIDENCE_LABELS
 
 
-def test_spec_skill_documents_frontmatter_and_evidence_rules() -> None:
+def test_spec_skill_documents_evidence_rules() -> None:
     skill = _flat(SKILL.read_text(encoding="utf-8"))
 
-    for key in FRONTMATTER_KEYS:
-        assert f"`{key}`" in skill
     for label in EVIDENCE_LABELS:
         assert f"`{label}`" in skill
     assert "`None recorded.`" in skill
-    assert "The `## Summary` section carries no `Status:` line." in skill
 
 
 def test_spec_skill_documents_clarify_gate_and_revision_in_order() -> None:
@@ -186,7 +141,7 @@ def test_spec_skill_documents_clarify_gate_and_revision_in_order() -> None:
     clarify = raw.index("### Step 2: Clarify")
     gate = raw.index("### Step 3: Pre-save quality gate")
     save = raw.index("### Step 4: Save the file")
-    revision = raw.index("### Step 5: Revising an existing spec")
+    revision = raw.index("### Step 5: Revise an existing spec")
 
     assert clarify < gate < save < revision
     assert "at most three questions" in skill
@@ -226,31 +181,13 @@ def test_spike_is_in_route_lists_and_guidelines() -> None:
     )
 
 
-def test_spec_skill_documents_in_place_revision_field_rules() -> None:
+def test_spec_skill_revises_the_source_spec_in_place() -> None:
     skill = _flat(SKILL.read_text(encoding="utf-8"))
 
+    assert "revise it in place using the selected route template" in skill
     assert (
-        "Preserve `created`, `version`, and `supersedes` unchanged. Set `updated`"
-        " to the current date, `status` to `revised`, and `source` to `revision`."
-        in skill
+        "Retain its `## Source and Evidence` content and append new evidence" in skill
     )
-    assert "append new evidence rather than replacing it" in skill
-
-
-def test_spec_skill_documents_superseding_revision_field_rules() -> None:
-    skill = _flat(SKILL.read_text(encoding="utf-8"))
-
-    assert "`version` is the prior document's `version` plus one" in skill
-    assert (
-        "`supersedes` is the prior document's bare filename, with no directory"
-        " component" in skill
-    )
-    assert (
-        "`created` is the current date, its `updated` equals its `created`,"
-        " its `status` is `draft`, and its `source` is `revision`" in skill
-    )
-    assert "set its `status` to `superseded`" in skill
-    assert "Never delete the prior file." in skill
 
 
 def test_spec_skill_requires_byte_identical_contracts_before_tracking() -> None:
@@ -330,10 +267,6 @@ def test_route_sections_and_evidence_rules() -> None:
         else:
             assert "AC-1 (new):" in template and "AC-2 (changed):" in template
             assert "command:" in _section_body(template, "## Regression Guards")
-        assert (
-            f"type: {route.title() if route != 'change-set' else 'Change-set'}"
-            in template
-        )
         if route in ("feature", "change-set"):
             statement = _section_body(template, "## Evidence Statement")
             assert "AC-<n> (changed):" in statement

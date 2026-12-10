@@ -74,6 +74,5 @@ severity-derived report status is never rewritten by the manager.
 Record the final report URL and reviewed SHA, then proceed to the workflow's
 next step after pass. A changed head invalidates both review and any later
 proof. An exhausted budget with an open in-scope blocking or major finding
-stops `BLOCKED`; no supervisor-authorized extra cycle applies to this
-capability. Report coverage limits and dispositions with the result; do not
+stops `BLOCKED`. Report coverage limits and dispositions with the result; do not
 convert missing coverage into findings.

@@ -20,15 +20,11 @@ next: <the single next action>
 waiting_on: none | sponsor: <question>
 quiet_until: <duration or timestamp, or none>
 budget: review_invocations <n>/2 · corrections <n>
-profile_inherited: [<fields taken from the named child block or default child block>]
-profile_defaults: [<fields absent from all three profile tiers>]
 deviations: none | <severity>: <departure from plan or skill rules>
 risks: <anything the sponsor would want flagged, or none>
 ```
 
 ## Rules for the manager
-
-- Keep `profile_inherited` as a field list. The linked coordination record's resolved-profile prose names each inherited field's supplying tier (named child block with its `owner/repo` identity, or default child block). Resolve per field: repository profile, named child block, default child block, field default.
 
 - One block per supervised ending turn, on an idle or blocked turn too. It is
   last on a non-terminal turn. On a terminal turn, put it immediately before

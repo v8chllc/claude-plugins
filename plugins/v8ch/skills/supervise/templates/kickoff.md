@@ -2,8 +2,7 @@
 
 The block a sponsor pastes into a fresh manager session. Fill every slot,
 add the corrective line only for a corrective run, and send it unchanged
-otherwise. For `chore-orchestrate` or `spike-orchestrate`, omit both supervisor identity lines from
-the filled manager prompt; its record has no `additional_review` field.
+otherwise.
 
 It is short on purpose: the orchestrator skill states the lifecycle, the
 budgets, and the prohibitions. A kickoff that restates them gives the manager two
@@ -22,8 +21,6 @@ coordination record, and continue without asking.
 Run issue: <RUN ISSUE>. Its sub-issues are the repository issues; a
 spike-orchestrate run has no repository sub-issues.
 Repositories in scope: <REPOS AND WHERE THEY ARE CHECKED OUT>.
-Supervisor identifier: <SUPERVISOR IDENTIFIER>.
-Supervisor identity source: <SUPERVISOR IDENTITY SOURCE>.
 <CORRECTIVE>
 
 Authority: you may read anything, use the sandbox in full, run each repository's documented quality commands, create branches, commit, push, and open pull requests. The sandbox is the workspace that holds these checkouts. Switching commits, installing dependencies, starting its services and devices, and migrating, seeding, resetting or deleting its databases need no permission and are not deviations, whichever repository they belong to. You may not merge, deploy, or use shared or production data. Never commit, push, or open a pull request in a repository outside those named. Force-push is
@@ -54,8 +51,6 @@ Start at the first phase.
 | --- | --- |
 | `<SKILL>` | The orchestrator: `change-set-orchestrate`, or a sibling |
 | `<RUN ISSUE>` | The run issue's URL, in the coordination repository |
-| `<SUPERVISOR IDENTIFIER>` | The exact supervisor agent or session identifier supplied through the sponsor or authenticated parent-agent channel before the run begins; required for a supervised run except `chore-orchestrate` or `spike-orchestrate`, where it is not applicable and its prompt line is omitted |
-| `<SUPERVISOR IDENTITY SOURCE>` | `session` when the sponsor supplies the identifier in the manager session, or the sponsor comment URL that supplied it; required for a supervised run except `chore-orchestrate` or `spike-orchestrate`, where it is not applicable and its prompt line is omitted |
 | `<CORRECTIVE>` | Corrective runs only: `This run continues run <earlier run_id>, as the run issue states; its pull requests are <URLs>.` Delete the line otherwise. The run issue's text is what makes the run corrective; this line only points at it |
 | `<REPOS AND WHERE THEY ARE CHECKED OUT>` | Repository names and their paths relative to the session's working directory |
 
@@ -71,11 +66,6 @@ Start at the first phase.
   a verifier reads the issues, never the coordination records.
 - Run the designated orchestrator's preflight from the supervisor's own toolchain port; work through failed checks under the supervise skill's readiness fix rule, and rerun it before launch.
 - A supervisor session is open, or the run produces no drafts and no interrupts.
-  For a supervised run, the filled prompt contains that session's exact
-  supervisor identifier and trusted identity source so the manager can copy
-  both into every repository's first coordination record. For `chore-orchestrate` or `spike-orchestrate`,
-  both identity slots are not applicable: omit both lines from the manager prompt,
-  because chore records omit `additional_review`, as do spike records.
 
 ## The kickoff file
 

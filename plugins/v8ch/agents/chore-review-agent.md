@@ -9,7 +9,7 @@ Run one charged review invocation for the repository. The manager supplies the P
 
 ## Procedure
 
-Immediately before invocation, confirm local `HEAD` and the PR head still equal the prepared SHA. For `consensus-review`, confirm the prepared file is readable and contains the verbatim run issue body and any non-null repository issue body with their URL provenance. If any invariant fails, report the charged-slot failure; never fetch a replacement issue body or retarget the review. Invoke the loaded review skill once, following its own internal cycle limit and report; write no review text yourself. Documentation-only changes follow the same path. Never open a PR, modify the review report, bypass findings, merge, or dispatch an extra review cycle.
+Immediately before invocation, confirm local `HEAD` and the PR head still equal the prepared SHA. For `consensus-review`, confirm the prepared file is readable and contains the verbatim run issue body and any non-null repository issue body with their URL provenance. If any invariant fails, report the charged-slot failure; never fetch a replacement issue body or retarget the review. Invoke the loaded review skill once, following its own internal cycle limit and report; write no review text yourself. Documentation-only changes follow the same path. Never open a PR, modify the review report, bypass findings, or merge.
 
 Return the capability's terminal result, review comment URL, reviewed SHA, any fix SHA and open finding IDs unchanged. The manager applies `workflows/contracts/finding-policy.md` and routes corrections to the retained builder.
 
