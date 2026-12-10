@@ -8,8 +8,8 @@ Start the report with the GitHub PR, repository, inspected commit SHA, intended 
 
 State exactly one `status`: `clean` when there are no findings, `passing` when
 all findings are minor, or `failing` when any finding is blocking or major.
-Derive status only from finding severity, never from a numerical score or plan
-preferences. Blocking means unsafe operation or an authority breach that prevents
+Derive status only from severity in Findings. The Noted section never affects
+status. Blocking means unsafe operation or an authority breach that prevents
 use; major means a supported task or contract materially fails; minor means a
 bounded defect without either consequence. Missing proof remains a coverage gap.
 A head mismatch or failed required input cannot establish a passing orchestrated
@@ -17,7 +17,10 @@ review; return `ABORT` even if no code findings can be assessed.
 
 ## Findings
 
-List actionable defects in priority order, or say `None`. Every finding has these fields:
+List in priority order the defects that fail an acceptance criterion, Regression
+Guard or plan item, are security, privacy, authorization or data-loss defects,
+or are correctness defects rated blocking or major. If none qualify, say
+`None`. Each listed finding has these fields:
 
 - **Severity:** blocking, major, or minor, tied to consequence.
 - **Location:** repository-relative path and line or a specific configuration edge.
@@ -27,6 +30,12 @@ List actionable defects in priority order, or say `None`. Every finding has thes
 - **Correction:** the smallest behavior change that would address it; this is advice, not a fix.
 
 Supported requirements and actual behavior decide findings. Do not report missing proof alone as a defect. A mismatch between documentation and observed behavior may be a defect when it has a concrete consequence.
+
+## Noted
+
+Report any minor finding that meets none of the Findings conditions here.
+Noted observations use no finding ID or severity and need no disposition.
+Use `None` when there are no observations.
 
 ## Checks performed
 

@@ -1079,22 +1079,18 @@ def test_feature_review_retired_sponsor_additional_review(port: str) -> None:
     assert "additional review" not in review_row.lower()
 
 
-def test_finding_policy_stops_for_unsettled_behavior_in_review_fixes() -> None:
+def test_finding_policy_records_unsettled_behavior_as_a_builder_choice() -> None:
     policy = read(CONTRACTS_DIR / "finding-policy.md")
-    paragraph = (
-        "When a later review cycle finds a defect in the code that fixed an "
-        "earlier finding, and fixing it needs a choice between behaviors that "
-        "the approved issue text does not settle, the manager requests no "
-        "further fix and starts no further review. It asks the sponsor for "
-        "the rule. The rule goes into the owning issue through a "
-        "sponsor-approved edit before review continues, and the remaining "
-        "findings are settled against it. A finding the rule makes moot ends "
-        "as escalated, citing the sponsor's `orchestration-decision` marker. "
-        "The manager applies this between review invocations, and between "
-        "cycles where it runs them itself."
+    assert "applies the builder's recorded choice" in policy
+    assert "asks the retained builder to make one" in policy
+    assert (
+        "records it as a builder choice in the pull request body, and continues"
+        in policy
     )
-    assert policy.count(paragraph) == 1
-    assert paragraph + "\n\nA review is clean only when" in policy
+    assert (
+        "asks the sponsor only when the choice concerns safety, privacy, "
+        "authorization or data loss" in policy
+    )
 
 
 def test_finding_policy_retired_sponsor_additional_review() -> None:
@@ -2855,16 +2851,12 @@ def test_full_assurance_skills_use_one_finding_policy(skill: Path) -> None:
 
 
 @pytest.mark.parametrize("agent", CHORE_VERIFY_AGENTS, ids=rel)
-def test_verifier_identity_covers_full_erratum_and_no_post(agent: Path) -> None:
-    """Distinguish full proof, erratum, and no-post outputs."""
+def test_verifier_identity_covers_full_proof_and_no_post(agent: Path) -> None:
+    """Distinguish full proof and no-post outputs."""
     output = read(agent).split("## Output", 1)[1].split("## Stop rule", 1)[0]
-    assert (
-        "a full verification comment returns its own URL as `proof_comment_url`"
-        in output
-    )
-    assert "an erratum returns its own `erratum_url`" in output
-    assert "the full comment it amends as `proof_comment_url`" in output
+    assert "Return the full comment's own URL as `proof_comment_url`" in output
     assert "no-post result returns no new proof identity" in output
+    assert "A correction that changes no disposition is not posted" in output
 
 
 @pytest.mark.parametrize("port", (".",))
@@ -3019,9 +3011,8 @@ def test_feature_verification_baseline_load_failure_and_paired_gap(
         if paragraph.startswith("For each sponsor-judged `AC-n`")
     )
     assert (
-        "Only a `pass` pair and reachable state permit `pending_sponsor`. "
-        "Otherwise the sponsor row is `not_verified`, citing its paired "
-        "criterion or unreachable state"
+        "When the pair or required reachability fails, the sponsor row is "
+        "`not_verified`, citing its paired criterion or unreachable state"
     ) in sponsor
 
 
@@ -3323,7 +3314,10 @@ def test_feature_sponsor_exception_precedes_merge_ready(port: str) -> None:
         or "draft" in ready_step
     )
     state = read(RUN_STATE)
-    assert "An override binds the exact rows, current heads, and result URLs" in state
+    assert (
+        "An override binds the exact rows, their dispositions, and current heads"
+        in state
+    )
     assert "review invocation gate" in state
 
 
@@ -3355,7 +3349,7 @@ def test_corrective_run_preserves_change_set_routing_and_comment_rules(
         "The verifier reads every collapsed section",
         "`Full output` or `Excerpt`",
         "`[… <n> lines omitted]`",
-        "An erratum is permitted only when no disposition changes",
+        "A correction with unchanged dispositions is not posted",
     ):
         assert rule in comment
 
@@ -3452,10 +3446,10 @@ def test_pm237_verification_routes_are_pinned_in_both_ports(port: str) -> None:
         in base
     )
     assert (
-        "Whenever a paired criterion is re-verified, re-verify its sponsor-judged row"
+        "whenever a paired criterion is re-verified, re-verify its sponsor-judged row"
         in base
     )
-    assert "Otherwise the sponsor row is `not_verified`" in feature_verify
+    assert "the sponsor row is `not_verified`" in feature_verify
     assert "Re-verify the sponsor row whenever its pair is re-verified" in change_agent
     assert "re-verify it whenever its pair is re-verified" in feature_verify
     assert (
@@ -3537,15 +3531,10 @@ def test_i5_change_set_verification_reference_is_complete(port: str) -> None:
     assert (
         "posting and read-back rule in `workflows/contracts/run-state.md`"
     ) in reference
-    erratum = reference.split("### Change Set verification erratum", 1)[1]
-    for field in (
-        "**Head:**",
-        "**Amends:**",
-        "**Supports:**",
-        "**Disposition changed:**",
-    ):
-        assert field in erratum
-    assert "**Original:**" in erratum and "**Replacement:**" in erratum
+    assert reference.count("<!-- orchestration-result") == 1
+    assert "**Supersedes:**" in reference
+    assert "a verification at a new head, posts a full superseding comment" in reference
+    assert "A correction with unchanged dispositions is not posted" in reference
 
 
 def test_i5_retires_all_review_route_copies_and_stale_boundaries() -> None:
@@ -3634,9 +3623,15 @@ def test_pm237_reviewed_test_only_head_and_override_reach_merge_ready(
     assert "fresh verification of affected criteria and paired sponsor rows" in read(
         RUN_STATE
     )
-    assert "current result URL, with affected rows named in its decision text" in ready
+    assert (
+        "bound to the exact current head and named rows with matching dispositions"
+        in ready
+    )
     assert "A moved head returns to review and verification unless" in ready
-    assert "a new result invalidates an older override" in ready
+    assert (
+        "An override at an unchanged head remains valid while "
+        "its named rows keep their dispositions" in ready
+    )
     assert "READY_TO_MERGE" in manager
 
 
@@ -3654,7 +3649,7 @@ def test_pm237_repair_round_persisted_for_feature_and_change_set(port: str) -> N
     assert "superseding full result URL" in state
 
 
-def test_pm237_override_marker_binds_current_rows_and_result() -> None:
+def test_pm237_override_marker_binds_current_heads_and_row_dispositions() -> None:
     state = read(RUN_STATE)
     assert 'proof override adds `choice: "override"`' in state
     assert "`row_ids`" not in state
@@ -3662,10 +3657,14 @@ def test_pm237_override_marker_binds_current_rows_and_result() -> None:
         "affected criterion or coverage row with its source issue `owner/repo#n`"
         in state
     )
-    assert "`result_comment_urls` (a map from each affected pull request URL" in state
+    assert "result_comment_urls" not in state
     assert "`reason` (the sponsor's nonempty rationale)" in state
     assert 'It uses `binds: "process"` and `amends: null`' in state
-    assert "A changed head or a superseding result invalidates the override" in state
+    assert "same disposition keeps the override" in state
+    assert (
+        "A changed head or any changed named row disposition invalidates the override"
+        in state
+    )
 
 
 @pytest.mark.parametrize(
@@ -4483,3 +4482,105 @@ def test_superseded_test_contract_follows_coverage_table(
     )
     following_paragraphs = coverage.split(table_end, 1)[1].strip().split("\n\n")[:3]
     assert paragraph == " ".join(following_paragraphs[index].split())
+
+
+def test_noted_observations_stay_outside_review_dispositions() -> None:
+    policy = read(CONTRACTS_DIR / "finding-policy.md")
+    assert (
+        "A finding needs a disposition only when it fails an acceptance criterion, "
+        "Regression Guard or plan item"
+    ) in policy
+    assert (
+        "Every other finding goes to the Noted list and needs no disposition" in policy
+    )
+    synthesis = read(WORKSPACE_ROOT / "agents/review-synthesizer.md")
+    assert "consequence tied to an acceptance criterion, Regression Guard" in synthesis
+    assert "LOW findings to Noted without severity or deduction" in synthesis
+    assert "the post-merge rule: MEDIUM or LOW with a reachable" in synthesis
+    contract = read(
+        WORKSPACE_ROOT / "skills/agent-tooling-review/references/review-contract.md"
+    )
+    assert contract.index("## Findings") < contract.index("## Noted")
+    assert "The Noted section never affects" in contract
+    assert "outside the Noted list" in read(
+        CONTRACTS_DIR / "agent-tooling-review-loop.md"
+    )
+
+
+def test_device_checked_sponsor_criteria_keep_pair_and_environment_evidence() -> None:
+    base = read(CONTRACTS_DIR / "verification-base.md")
+    device = next(
+        paragraph
+        for paragraph in base.split("\n\n")
+        if paragraph.startswith("For a sponsor-judged criterion carrying")
+    )
+    assert "verify only its paired criterion" in device
+    assert "exact sponsor question" in device
+    assert "checked on: <environment>" in device
+    assert "does not pass leaves the sponsor row `not_verified`" in device
+    assert "requires no verifier reachability check" in device
+    for workflow in ("feature-orchestrate", "change-set-orchestrate"):
+        manager = WORKSPACE_ROOT / "skills" / workflow / "SKILL.md"
+        ready = workflow_step(manager, "Merge-ready")
+        assert "reachability evidence or its `checked on:` environment" in ready
+
+
+@pytest.mark.parametrize(
+    "workflow", ("change-set-orchestrate", "feature-orchestrate", "chore-orchestrate")
+)
+def test_review_capability_abort_stops_the_run_blocked(workflow: str) -> None:
+    review = workflow_step(WORKSPACE_ROOT / "skills" / workflow / "SKILL.md", "Review")
+    assert (
+        "preserve the terminal signal and all review and coordination records" in review
+    )
+    assert "End this run `BLOCKED` with `details.question` exactly" in review
+    assert "Review capability <name> returned ABORT (<reason>): <message>" in review
+
+
+def test_builder_choices_are_reported_through_the_pull_request_body() -> None:
+    state = read(RUN_STATE)
+    pull_request_body = state.split("## Pull request body", 1)[1].split("\n## ", 1)[0]
+    assert "`## Builder choices`" in pull_request_body
+    assert "one bullet per choice stating what the builder chose" in pull_request_body
+    assert (
+        "updates the section before the next review or verification"
+        in pull_request_body
+    )
+    for kind in ("change-set", "feature"):
+        builder = read(WORKSPACE_ROOT / "agents" / f"{kind}-build-agent.md")
+        assert "record it as a builder choice and continue" in builder
+        assert "### Builder choices" in builder
+
+
+def test_malformed_commit_is_corrected_and_push_failure_keeps_its_abort() -> None:
+    fix = " ".join(
+        read(
+            WORKSPACE_ROOT / "skills/consensus-review/references/fix-workflow.md"
+        ).split()
+    )
+    assert (
+        "If `git commit` fails because the command itself was malformed, such as with "
+        "incompatible options, correct the command and run it again. "
+        "Any other non-zero "
+        "`git commit` is `ABORT` with `reason` `command_failed`"
+    ) in fix
+    assert "`command_failed`. The commit exists locally" in fix
+    assert "name its SHA in `message`" in fix
+
+
+def test_sponsor_marker_starts_with_the_run_and_keeps_process_amendment() -> None:
+    state = read(RUN_STATE)
+    assert "Once a run exists, every sponsor decision" in state
+    assert (
+        "Before a run exists, post no marker and never invent or borrow a run ID."
+        in state
+    )
+    assert (
+        "names the issue whose process text was edited, or is `null` when none was."
+        in state
+    )
+    assert (
+        "Never re-issue a decision or result marker only to fix its format when its "
+        "meaning is clear; the next coordination record notes the correction."
+    ) in state
+    assert "supersedes" not in state

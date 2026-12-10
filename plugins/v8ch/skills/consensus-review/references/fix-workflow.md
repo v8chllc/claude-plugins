@@ -67,8 +67,10 @@ terminal signal.
 Stage the fixer's changes and create one conventional commit directly with
 `git`. Do not invoke a commit-composing skill.
 
-A non-zero `git commit` is `ABORT` with `reason` `command_failed`; put the
-command and its stderr in `message`. Nothing is pushed.
+If `git commit` fails because the command itself was malformed, such as with
+incompatible options, correct the command and run it again. Any other non-zero
+`git commit` is `ABORT` with `reason` `command_failed`; put the command and its
+stderr in `message`. Nothing is pushed.
 
 The commit body records:
 

@@ -58,6 +58,9 @@ On `REVIEW_COMPLETE_WITH_FINDINGS`, the manager decides which IDs are `fix_reque
 ### Self-review
 <one-line result>
 
+### Builder choices
+<what you chose and what you did not choose, one bullet per choice, or None>
+
 ### Deviations, risks, and stop conditions
 <each, or none>
 
@@ -69,9 +72,9 @@ On `REVIEW_COMPLETE_WITH_FINDINGS`, the manager decides which IDs are `fix_reque
 
 Finish the slice before reporting. A report that lists work you have not done
 yet, or ends by naming the next change instead of making it, is not a report;
-it is an early stop. The only reasons to report before the slice is complete
-are a stop condition you name in the report, or a decision the plan does not
-settle.
+it is an early stop. Report early when a stop condition prevents completion. When the plan leaves
+open a choice within approved scope, record it as a builder choice and continue.
+Follow the slice lifecycle's remaining stop conditions.
 
 Stop after each checkpoint report and wait for the manager's decision. Do not open or update the pull request, post comments, or judge whether a criterion passes — the fresh verifier does that, and your account of your own correctness is not evidence for it.
 

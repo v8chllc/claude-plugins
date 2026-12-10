@@ -418,6 +418,15 @@ def test_sponsor_judgement_is_reserved_for_pre_merge_review() -> None:
     assert "no check decides the sponsor's question" in skill
 
 
+@pytest.mark.parametrize("route", ("feature", "change-set"))
+def test_hardware_sponsor_judgement_records_its_check_environment(route: str) -> None:
+    skill = _flat(SKILL.read_text(encoding="utf-8"))
+    assert "hardware, purchases, push notifications, or physical device" in skill
+    assert "the verifier checks only the pair" in skill
+    template = TEMPLATES[route].read_text(encoding="utf-8")
+    assert "— checked on: <environment>" in template
+
+
 def test_spec_criteria_stay_with_repository_and_before_merge() -> None:
     skill = _flat(SKILL.read_text(encoding="utf-8"))
 

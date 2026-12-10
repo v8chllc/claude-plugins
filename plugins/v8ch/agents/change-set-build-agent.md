@@ -47,6 +47,9 @@ For a `REVIEW_COMPLETE_WITH_FINDINGS` handoff, change only the findings the mana
 ### Validation
 <command — result>  |  <criterion — the check that fails without the change — the whole test file run under its removal>
 
+### Builder choices
+<what you chose and what you did not choose, one bullet per choice, or None>
+
 ### Findings dispositioned
 <finding id — fixed | declined with reproduction | deferred | escalated to sponsor — evidence or work-item record>
 
@@ -58,7 +61,8 @@ For a `REVIEW_COMPLETE_WITH_FINDINGS` handoff, change only the findings the mana
 
 Finish the plan before reporting. A report that lists work you have not done
 yet, or ends by naming the next change instead of making it, is not a report;
-it is an early stop. The only reasons to report before the plan is complete are
-a blocker you name in the report, or a decision the plan does not settle.
+it is an early stop. Report early when a blocker prevents completion. When the plan leaves open a
+choice within approved scope, record it as a builder choice and continue.
+Keep the existing stops for safety, privacy, authorization and data loss.
 
 Stop after the report. Do not open or update the pull request, post comments, or self-assess whether the work item is satisfied — verification is a separate agent's job, and your account of your own correctness is not evidence for it.

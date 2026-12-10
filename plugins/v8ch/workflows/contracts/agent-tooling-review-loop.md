@@ -33,8 +33,8 @@ the sponsor before proceeding.
    status, and a current-head report. A mismatch, unavailable capability,
    failed post or missing signal is not a pass; stop `BLOCKED` with the actual
    gap. Never infer success from no findings alone.
-2. Send every finding, including unresolved findings from prior reports, to
-   the retained builder for exactly one disposition: `fixed` with validation
+2. Send the findings outside the Noted list, including unresolved findings
+   from prior reports, to the retained builder for exactly one disposition: `fixed` with validation
    evidence, `declined` only when a reproduction shows the finding is wrong,
    `deferred` with a canonical work-item record, or escalated to the sponsor
    with an `orchestration-decision` marker. Safety, privacy, authorization and
@@ -65,8 +65,8 @@ the sponsor before proceeding.
 ## Pass and handoff
 
 Pass only when the review completed at the current local and remote head, no
-blocking or major finding remains open, and every finding from every cycle has
-a terminal disposition. `clean` or `passing` status alone is insufficient. A
+blocking or major finding remains open, and all findings outside the Noted list
+across the review cycles have a terminal disposition. `clean` or `passing` status alone is insufficient. A
 properly declined or deferred finding is dispositioned under the shared policy;
 an escalation awaits sponsor decision and cannot pass this gate; the
 severity-derived report status is never rewritten by the manager.
