@@ -2537,7 +2537,7 @@ def test_consensus_review_handoff_preserves_unresolved_no_commit_findings() -> N
     )
     skill = read(consensus / "SKILL.md")
     assert "before the unchanged native terminal block" in skill
-    assert "This includes a no-commit `BLOCKERS_REMAIN`" in skill
+    assert "a no-commit `BLOCKERS_REMAIN`" in skill
     blocker_row = next(
         row for row in skill.splitlines() if row.startswith("| `BLOCKERS_REMAIN`")
     )
@@ -2546,10 +2546,42 @@ def test_consensus_review_handoff_preserves_unresolved_no_commit_findings() -> N
     )
     for workflow in ("change-set", "feature", "chore"):
         role = CLAUDE_AGENTS_DIR / f"{workflow}-review-agent.md"
-        assert "Require a nonempty handoff for `BLOCKERS_REMAIN`" in read(role)
+        assert "Require a nonempty handoff for `BLOCKERS_REMAIN`" in " ".join(
+            read(role).split()
+        )
     state = read(RUN_STATE)
     assert "Do not substitute every ID in the pre-fix report" in state
     assert "`unresolved_findings_handoff` beside the native signal" in state
+
+
+def test_earlier_no_commit_disposition_evidence_reaches_spent_budget() -> None:
+    consensus = WORKSPACE_ROOT / "skills/consensus-review"
+    fix = " ".join(read(consensus / "references/fix-workflow.md").split())
+    skill = " ".join(read(consensus / "SKILL.md").split())
+    assert "commits nothing under a trusted `orchestrated_caller`" in fix
+    assert "return the validated `declined` rows" in fix
+    assert "A declined row without sufficient evidence remains unresolved." in fix
+    assert "Return these facts before continuing to the next cycle." in fix
+    assert "Preserve the full reviewed SHA and report-local IDs" in skill
+    assert "Include all preserved entries as `no_commit_cycles`" in skill
+    assert "ends clean, advisory or with a protected-choice handoff" in skill
+    for workflow in ("change-set", "feature", "chore"):
+        role = CLAUDE_AGENTS_DIR / f"{workflow}-review-agent.md"
+        prompt = " ".join(read(role).split())
+        assert "matches its own posted cycle URL and full reviewed SHA" in prompt
+        assert "including all earlier no-commit evidence, unchanged" in prompt
+    state = (
+        read(RUN_STATE)
+        .split("### Spent consensus-review budget", 1)[1]
+        .split("## Plan comment", 1)[0]
+    )
+    assert "read it back before continuing or stopping" in state
+    assert "visible text of the existing charged-invocation trace" in state
+    assert "read back the earlier charged-invocation traces" in state
+    assert "report URL, full reviewed SHA and report-local ID together" in state
+    assert "Later silence or a reused ID does not close it." in state
+    assert "declined F-1 with a reproduction and left F-2 `work-item-required`" in state
+    assert "`Review budget spent with open findings: F-2`" in state
 
 
 # PM-124: one run may span any participating set, while each contract stays

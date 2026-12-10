@@ -140,6 +140,16 @@ mutation check, the `MUTATION_UNPROVEN` outcome commits nothing and returns
 `["F-2"]`. Missing or invalid evidence for the handoff returns `ABORT` with
 `reason: command_failed` and the concrete gap.
 
+For each ordinary fix cycle that commits nothing under a trusted
+`orchestrated_caller`, also return the validated `declined` rows from the fix
+log as `{finding_id, reproduction}` pairs. Each reproduction must demonstrate
+why the finding is wrong at the reviewed SHA and meet the shared finding
+policy. Include an empty list if there are no declined rows. A declined row
+without sufficient evidence remains unresolved. A `work-item-required`
+disposition remains open until the caller records an authorized disposition.
+Return these facts before continuing to the next cycle. The log is scratch
+data and the posted review predates the dispositions.
+
 The orchestrator routes, in this order — the first match wins, so two
 identical runs cannot end on different signals:
 

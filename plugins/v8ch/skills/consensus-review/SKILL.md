@@ -227,12 +227,21 @@ prompt. Agents do not receive skill variables.
      reviewed SHA. Stop before another cycle.
      For other fix outcomes, follow the fix workflow’s Step 5 precedence list
      to decide whether to review again or emit the terminal signal.
-     If an ordinary fix outcome ends a trusted orchestrated invocation with
-     unresolved findings, return `unresolved_findings_handoff` in the invocation
-     result before the unchanged native terminal block. Include the cycle's exact
-     `review_url`, full `reviewed_sha`, and ordered `finding_ids` from the
-     fix workflow. This includes a no-commit `BLOCKERS_REMAIN`. An ordinary
-     advisory or protected-choice handoff keeps its existing payload.
+
+For a trusted orchestrated invocation, preserve each ordinary no-commit fix
+cycle's `{review_url, reviewed_sha, finding_ids, declined}` from the fix
+workflow and the exact posted review. Preserve the full reviewed SHA and
+report-local IDs in the entry before starting another cycle. At invocation end,
+return the existing `unresolved_findings_handoff` whenever the final ordinary
+fix cycle has unresolved IDs or any cycle has no-commit evidence. This includes
+a no-commit `BLOCKERS_REMAIN`. Pass the final
+posted cycle's exact `review_url`, full `reviewed_sha`, and ordered
+`finding_ids` from that cycle's ordinary fix outcome, or an empty ID list if
+it did not take that path. Include all preserved entries as `no_commit_cycles`
+in cycle order, including when a later cycle ends clean, advisory or with a
+protected-choice handoff. Return this beside the existing result payload and
+before the unchanged native terminal block. Do not change the advisory or
+protected-choice payloads or use a later report to overwrite an earlier entry.
 
 ## Budget
 
