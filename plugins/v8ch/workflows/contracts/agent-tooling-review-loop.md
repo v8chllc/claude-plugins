@@ -20,8 +20,9 @@ invocations. Pass the same `run_id` and `invocation` to each cycle in an invocat
 
 On resumption, read the latest coordination record, pull request reports,
 disposition comments and fix commits to establish the active invocation, its
-completed cycles and pending work. Use the marker's invocation number for an
-internal cycle and the pull request count for a new invocation.
+completed cycles and pending work. Follow the shared run-state rule for any
+posted review awaiting its completion record. Use the marker's invocation
+number for an internal cycle and the pull request count for a new invocation.
 
 ## Review, disposition and correction
 

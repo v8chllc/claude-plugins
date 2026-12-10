@@ -783,7 +783,7 @@ def test_no_delta_coverage_precedes_counting_and_preserves_review_budget() -> No
     assert "sponsor may explicitly order a fresh review" in coverage
     gate = state.split("### Review invocation gate", 1)[1].split("\n## ", 1)[0]
     assert gate.index("apply the clean-review coverage") < gate.index(
-        "count distinct `invocation` values"
+        "Count distinct `invocation` values"
     )
     for port in (".",):
         for skill in ("change-set-orchestrate", "feature-orchestrate"):
@@ -3118,7 +3118,10 @@ def test_review_invocation_gate_counts_distinct_markers_for_current_run() -> Non
     gate = " ".join(gate.split())
     ordered = (
         "Read all pages of the pull request's comments",
-        "count distinct `invocation` values",
+        "Resolve the authenticated GitHub review poster login",
+        "For both review capabilities, consider only comments whose "
+        "platform-reported author matches that login",
+        "Count distinct `invocation` values",
         "whose `run_id` equals this run's",
         "count is below the repository's review budget",
         "count plus one as the next `invocation`",
@@ -3126,8 +3129,24 @@ def test_review_invocation_gate_counts_distinct_markers_for_current_run() -> Non
     )
     positions = [gate.index(rule) for rule in ordered]
     assert positions == sorted(positions)
+    assert "If the login cannot be resolved, report the gap and hold dispatch" in gate
     assert "All cycles in this invocation use the same pair" in gate
     assert "An invocation that posts no comment is not counted" in gate
+
+
+def test_resume_uses_returned_result_for_an_already_posted_review() -> None:
+    state = read(RUN_STATE)
+    gate = state.split("### Review invocation gate", 1)[1].split("\n### ", 1)[0]
+    resume = " ".join(gate.split("On resumption, ", 1)[1].split("\n\n", 1)[0].split())
+    assert "for this run whose invocation has no completion record" in resume
+    assert (
+        "before deciding clean-review coverage or whether the budget is spent" in resume
+    )
+    assert "Recover the review agent's actual returned terminal result" in resume
+    assert "append the one completion record when the invocation ends" in resume
+    assert "still running or its result is unavailable" in resume
+    assert "hold further dispatch and verification" in resume
+    assert "A review marker alone cannot supply a terminal result" in resume
 
 
 @pytest.mark.parametrize("port", (".",))
