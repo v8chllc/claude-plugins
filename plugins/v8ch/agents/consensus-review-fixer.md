@@ -31,6 +31,12 @@ Each finding in Must Fix and Should Fix ends as one of:
 - **`partial`** — some of the finding is closed and some is not; say which.
 - **`work-item-required`** — the repair belongs outside this change.
 
+For a trusted `orchestrated_caller`, decline a numbered finding only with a
+reproduction that demonstrates why it is wrong at the reviewed SHA and is
+permitted by the shared finding policy. Record the reproduction and observed
+result with the disposition. If the evidence is insufficient, leave the
+finding open with the applicable unresolved disposition.
+
 Plan Notes need no disposition.
 The report's Noted list also needs no individual disposition. Do not fix a
 Noted item unless the sponsor explicitly asks and the change stays in scope.
@@ -120,7 +126,7 @@ Only a code or configuration repair needs a confirmed mutation check. If one
 cannot be confirmed, record it as `not confirmed` and report
 `MUTATION_UNPROVEN` with those finding IDs. Nothing is committed then. An
 author-verified text-only repair is proven without that check. A `declined` or
-`work-item-required` finding applies no repair and needs no proof.
+`work-item-required` finding applies no repair and needs no repair proof.
 
 ## Step 4 — Work items
 
@@ -152,6 +158,9 @@ the commit body needs, and nothing is posted as a comment:
 | --- | --- | --- | --- |
 | [F-1] | HIGH | fixed | Rejects a non-integer cycle instead of coercing it |
 | [F-2] | MEDIUM | work-item-required | Outside the failure path; see Work Items |
+
+For an orchestrated decline, put its reproduction and observed result at the
+reviewed SHA in the disposition row’s Notes.
 
 ## Quality Commands
 
