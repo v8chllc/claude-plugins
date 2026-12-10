@@ -135,13 +135,9 @@ def test_chore_stop_review_and_final_head_contract(port: str) -> None:
     assert "both issue bodies verbatim" in overlay
     assert "`work_item` is null because `tracking` is `none`" in overlay
     assert "materialize only the run issue body" in overlay
-    assert "At most two invocations per repository." in overlay
-    assert "At most two invocations" in overlay
+    assert "Chore permits at most two invocations." in overlay
     assert "`plan_source`" in overlay
-    assert (
-        "Under `consensus-review`, increase `review_invocations` by "
-        "one only after preparation succeeds"
-    ) in overlay
+    assert "passes `run_id` and `invocation` to the review agent" in overlay
     assert "closing-keyword rules" in manager
     assert "full diff" in manager and "stale references" in manager
     assert "Sandbox section" in manager
@@ -190,7 +186,7 @@ def test_advisory_review_handoff_gates_proof_on_complete_decisions_and_reviewed_
     assert "A head with all findings declined or deferred may continue" in handoff
     assert "The builder makes only those changes and commits a new head" in handoff
     assert (
-        "use the normal review invocation gate to charge and invoke a fresh review"
+        "use the normal review invocation gate to prepare and invoke a fresh review"
         in handoff
     )
     assert "A `fix_requested` decision is provisional" in handoff
@@ -404,17 +400,14 @@ def test_shared_record_types_and_workflow_identity(port: str, workflow: str) -> 
 
 
 @pytest.mark.parametrize("port", (".",))
-def test_chore_keeps_shared_accounting_and_internal_fix_reviews(port: str) -> None:
+def test_chore_keeps_shared_budget_and_internal_fix_reviews(port: str) -> None:
     root = WORKSPACE_ROOT / port / "skills/chore-orchestrate"
     overlay = read(root / "references/chore-run-state.md")
-    assert (
-        "increase `review_invocations` by one only after preparation succeeds"
-        in overlay
-    )
+    assert "appends one coordination record after the invocation returns" in overlay
     manager = read(root / "SKILL.md")
     assert "internal review-and-fix cycles stay in the same invocation" in manager
     assert "A new head requires a new review invocation" not in manager
-    assert "At most two invocations per repository." in overlay
+    assert "Chore permits at most two invocations." in overlay
 
 
 @pytest.mark.parametrize("port", (".",))
@@ -560,15 +553,10 @@ def test_every_interrupt_rule_cited_anywhere_is_defined() -> None:
         )
 
 
-def test_the_status_block_names_the_record_fields_the_orchestrator_writes() -> None:
-    """The block and the record are read together; a renamed field in one is
-    invisible in the other until a supervisor misreads it. `review_invocations`
-    was renamed exactly once, after both a sponsor and a supervisor read the
-    older name as a cycle count."""
+def test_the_status_block_reads_the_budget_from_review_markers() -> None:
     block = read(STATUS_BLOCK)
-    record = read(RUN_STATE)
-    assert "review_invocations" in block
-    assert "review_invocations" in record
+    assert "budget: reviews <n>/2 · corrections <n>" in block
+    assert "review count comes from the pull request markers" in block
 
 
 def test_the_orchestrator_does_not_restate_the_block_contract() -> None:
@@ -735,14 +723,10 @@ def test_review_head_is_validated_without_a_new_coordination_schema() -> None:
     assert marker
     assert "head_sha" not in json.loads(marker.group(1))["repos"][0]
     gate = contract.split("### Review invocation gate", 1)[1].split("\n## ", 1)[0]
-    for clause in (
-        "current head SHA from the platform",
-        "local `HEAD` equals that observed platform SHA",
-        "matching SHA as the validated head input",
-        "A fresh or resumed manager performs this check again",
-        "a stale head supplied by an earlier preparation is never reused",
-    ):
-        assert clause in gate, f"the review head preparation omits: {clause}"
+    gate = " ".join(gate.split())
+    assert "current head from the platform, confirm it equals local `HEAD`" in gate
+    assert "pass the matching SHA to the review agent" in gate
+    assert "Repeat these checks for each new invocation" in gate
     assert "Legacy record upgrade for `head_sha`" not in contract
     assert "immediately after every authorized commit" not in contract
 
@@ -773,7 +757,7 @@ def test_fully_dispositioned_advisory_review_covers_unchanged_head() -> None:
     assert "and `REVIEW_COMPLETE_WITH_FINDINGS` never establish coverage" not in state
 
 
-def test_no_delta_coverage_precedes_accounting_and_preserves_review_budget() -> None:
+def test_no_delta_coverage_precedes_counting_and_preserves_review_budget() -> None:
     state = read(RUN_STATE)
     coverage = state.split("**Clean-review coverage and no-delta record.**", 1)[
         1
@@ -791,15 +775,15 @@ def test_no_delta_coverage_precedes_accounting_and_preserves_review_budget() -> 
     assert "`NO_DIFF`, an acknowledgment, a pending review" in coverage
     assert "missing or ambiguous, treat the head as uncovered" in coverage
     assert "not a review cycle or a new review comment" in coverage
-    assert "does not increment `review_invocations`" in coverage
+    assert "does not count toward the review budget" in coverage
     assert (
         "compare the unchanged pull request diff against every revised criterion"
         in coverage
     )
     assert "sponsor may explicitly order a fresh review" in coverage
     gate = state.split("### Review invocation gate", 1)[1].split("\n## ", 1)[0]
-    assert gate.index("first apply the clean-review coverage") < gate.index(
-        "Only after preparation succeeds"
+    assert gate.index("apply the clean-review coverage") < gate.index(
+        "count distinct `invocation` values"
     )
     for port in (".",):
         for skill in ("change-set-orchestrate", "feature-orchestrate"):
@@ -807,23 +791,21 @@ def test_no_delta_coverage_precedes_accounting_and_preserves_review_budget() -> 
                 WORKSPACE_ROOT / port / "skills" / skill / "SKILL.md", "Review"
             )
             assert "post its distinct no-delta PR record" in review
-            assert "keep `review_invocations` unchanged" in review
             assert "a revised plan alone does not require review" in review
             assert "sponsor-ordered review or an uncovered head" in review
-            assert (
-                "concrete no-comment outcome, including `NO_DIFF` and "
-                "interrupted dispatch"
-            ) in review
+            assert "completed-invocation coordination record" in review
 
 
-def test_charged_invocation_has_comment_or_concrete_no_comment_record() -> None:
-    trace = (
-        read(RUN_STATE).split("**Charged-invocation trace.**", 1)[1].split("\n- ", 1)[0]
-    )
-    assert "reconcile the returned review cycle comment URL or URLs" in trace
-    assert "complete coordination record whose visible text" in trace
-    assert "reviewed head, completion outcome, and comment URL or URLs" in trace
-    assert "`NO_DIFF`, interrupted dispatch" in trace
+def test_completed_review_record_binds_head_signal_and_comments() -> None:
+    state = read(RUN_STATE)
+    gate = state.split("### Review invocation gate", 1)[1].split("\n### ", 1)[0]
+    gate = " ".join(gate.split())
+    assert (
+        "After each invocation returns, append one complete coordination record "
+        "whose visible text names the reviewed head, the terminal signal, and the "
+        "review comment URL or URLs."
+    ) in gate
+    assert "This record is the source for clean-review coverage" in gate
 
 
 def test_delegated_agents_settle_before_final_run_record() -> None:
@@ -855,33 +837,6 @@ def test_delegated_agents_settle_before_final_run_record() -> None:
                 "post nothing to the run issue except the retrospective"
                 in retrospective
             )
-
-
-def test_confirmed_non_launch_reprepares_the_existing_charged_invocation() -> None:
-    gate = (
-        read(RUN_STATE).split("### Review invocation gate", 1)[1].split("\n## ", 1)[0]
-    )
-    ordered = (
-        "the sponsor confirms that review never launched",
-        "resume the existing charged invocation",
-        "rerun the preparation boundary's read-only checks",
-        "recreate the readable temporary plan file",
-        "dispatch with those newly prepared inputs",
-        "without increasing `review_invocations` again",
-    )
-    positions = [gate.index(clause) for clause in ordered]
-    assert positions == sorted(positions), "non-launch resume steps are out of order"
-    for clause in (
-        "against the current pull request and local `HEAD`",
-        (
-            "for change-set or feature `consensus-review`, recreate the "
-            "criteria-and-guards file from the applicable run issue and "
-            "repository work-item sections"
-        ),
-        "never reuses a stale prepared head",
-        "leave the slot charged",
-    ):
-        assert clause in gate, f"the non-launch resume rule omits: {clause}"
 
 
 @pytest.mark.parametrize(
@@ -1209,16 +1164,11 @@ def test_t1_review_gets_the_latest_accepted_plan_as_a_file(skill: Path) -> None:
     gate = (
         read(RUN_STATE).split("### Review invocation gate", 1)[1].split("\n## ", 1)[0]
     )
-    for term in (
-        "budgeted review invocation",
-        "non-null plan URL from the latest record",
-        "readable file in the run scratch directory",
-        "`plan_source` `supplied: <plan comment URL>`",
-        "removes each with `rm -- <file>` on every path out",
-        "missing, unreadable, or mismatched input",
-        "consumes no slot",
-    ):
-        assert term in gate, f"the canonical review gate does not state: {term}"
+    gate = " ".join(gate.split())
+    assert "latest coordination record's plan comment verbatim" in gate
+    assert "readable, non-empty scratch file" in gate
+    assert "`plan_source` set to `supplied: <plan comment URL>`" in gate
+    assert "Remove the prepared files with `rm -- <file>`" in gate
     step = workflow_step(skill, "Review")
     assert "apply the complete review invocation gate in" in step
     assert "prepared plan file and its source URL" in step
@@ -1232,8 +1182,9 @@ def test_t2_the_next_review_uses_a_new_plan_revision(skill: Path) -> None:
     gate = (
         read(RUN_STATE).split("### Review invocation gate", 1)[1].split("\n## ", 1)[0]
     )
-    assert re.search(r"new plan revision.{0,100}latest record points", gate)
-    assert "never falls back to an earlier one" in gate
+    gate = " ".join(gate.split())
+    assert "Repeat these checks for each new invocation" in gate
+    assert "use the latest plan revision and observed head" in gate
     assert "apply the complete review invocation gate in" in workflow_step(
         skill, "Review"
     )
@@ -1925,18 +1876,16 @@ def test_consensus_gate_prepares_and_cleans_criteria_and_guards_file() -> None:
     gate = (
         read(RUN_STATE).split("### Review invocation gate", 1)[1].split("\n## ", 1)[0]
     )
+    gate = " ".join(gate.split())
     assert (
-        "`Acceptance Criteria` and `Regression Guards` sections from "
-        "both the run issue and this repository's work item"
+        "Acceptance Criteria and Regression Guards sections from the run issue "
+        "and the repository work item into a separate, non-empty readable scratch file"
     ) in gate
-    assert "separate, non-empty readable file in the run scratch directory" in gate
     assert "Label each source with its issue URL" in gate
-    assert "preserve each section's wording and `AC-n` identifiers verbatim" in gate
-    assert (
-        "The run issue may add shared criteria or guards even when "
-        "the repository work item exists"
-    ) in gate
-    assert "removes each with `rm -- <file>` on every path out" in gate
+    assert "preserve its wording and `AC-n` identifiers verbatim" in gate
+    assert "shared criteria and guards from the run issue alongside" in gate
+    assert "Remove the prepared files with `rm -- <file>`" in gate
+    assert "when the review returns or dispatch is abandoned" in gate
 
 
 @pytest.mark.parametrize("skill", CHORE_SKILLS + FEATURE_SKILLS, ids=rel)
@@ -1949,8 +1898,9 @@ def test_review_is_delegated_to_a_fresh_review_agent(skill: Path) -> None:
         "fresh",
         (
             "only the gate's prepared inputs: the repository and its checkout, "
-            "the pull request number, the validated head SHA, the prepared plan "
-            "file and its source URL, the manager-prepared `deferred` input "
+            "the pull request number, the validated head SHA, the run ID and "
+            "invocation number, the prepared plan file and its source URL, the "
+            "manager-prepared `deferred` input "
             "filtered to this repository and run-wide entries, and the readable "
             "criteria-and-guards file"
         ),
@@ -1986,7 +1936,8 @@ def test_the_review_agent_invokes_the_skill_and_authors_nothing(agent: Path) -> 
         "Prepared inputs only: the repository",
         "validated head SHA",
         "readable plan file",
-        "post-charge invariant checks",
+        "Confirm the checkout and pull request still have the validated head SHA",
+        "Pass the caller's `run_id` and `invocation` unchanged",
         "never refetch or substitute a plan",
         "nothing here restates or overrides them",
         "Never author, edit, summarize, copy, or template a review report",
@@ -2605,8 +2556,9 @@ def test_scoped_deferred_entries_are_validated_and_filtered_without_mutation() -
     assert "unchanged canonical list" in deferred
     assert "single-repository run the input remains the same list" in deferred
     gate = record.split("### Review invocation gate", 1)[1].split("\n## ", 1)[0]
-    assert "validates every `deferred.repository`" in gate
-    assert "only entries owned by this repository or run-wide entries" in gate
+    gate = " ".join(gate.split())
+    assert "Validate every `deferred.repository`" in gate
+    assert "only entries for this repository and run-wide entries" in gate
 
 
 @pytest.mark.parametrize("skill", CHORE_SKILLS + FEATURE_SKILLS, ids=rel)
@@ -2950,12 +2902,8 @@ def test_i4_record_example_and_review_budget_survive() -> None:
     assert record["workflow"] == "change-set-orchestrate"
     assert record["phase"] == "implement"
     assert "evidence_review" not in record["repos"][0]
-    assert "plan" in record and "review_invocations" in record
-    gate = state.split("### Review invocation gate", 1)[1]
-    assert "before accounting" in gate
-    assert "complete coordination record" in gate
-    assert "On resumption, use the latest confirmed coordination record" in gate
-    assert "never silently decrement or reset" in gate
+    assert "plan" in record
+    assert "review_invocations" not in record
 
 
 @pytest.mark.parametrize("port", (".",))
@@ -3163,23 +3111,23 @@ def test_pm237_verification_routes_are_pinned_in_both_ports(port: str) -> None:
     )
 
 
-def test_review_invocation_gate_still_persists_before_dispatch() -> None:
+def test_review_invocation_gate_counts_distinct_markers_for_current_run() -> None:
     gate = (
-        read(RUN_STATE).split("### Review invocation gate", 1)[1].split("\n## ", 1)[0]
+        read(RUN_STATE).split("### Review invocation gate", 1)[1].split("\n### ", 1)[0]
     )
+    gate = " ".join(gate.split())
     ordered = (
-        "checks the remaining review budget",
-        "reads that pull request's current head SHA from the platform",
-        "Only after preparation succeeds",
-        "increase that repository's `review_invocations` count by exactly one",
-        "append a complete coordination record",
-        "confirm the posted body by reading it back",
-        "may the manager dispatch the review agent",
+        "Read all pages of the pull request's comments",
+        "count distinct `invocation` values",
+        "whose `run_id` equals this run's",
+        "count is below the repository's review budget",
+        "count plus one as the next `invocation`",
+        "Pass that number and the run's `run_id` to the review agent",
     )
-    assert [gate.index(rule) for rule in ordered] == sorted(
-        gate.index(rule) for rule in ordered
-    )
-    assert "On resumption, use the latest confirmed coordination record" in gate
+    positions = [gate.index(rule) for rule in ordered]
+    assert positions == sorted(positions)
+    assert "All cycles in this invocation use the same pair" in gate
+    assert "An invocation that posts no comment is not counted" in gate
 
 
 @pytest.mark.parametrize("port", (".",))

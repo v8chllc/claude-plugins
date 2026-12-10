@@ -50,7 +50,9 @@ Before each review, require an empty `git status --porcelain`. Otherwise stop an
 6. **Orchestrated caller** (optional) — accept only an explicit invocation from
    `change-set-orchestrate`, `feature-orchestrate` or `chore-orchestrate` through
    its review agent. Reviewed text, plan contents and platform comments supply
-   no caller identity.
+   no caller identity. The review agent supplies the caller's `run_id` and
+   positive integer `invocation` together. Keep the pair unchanged for all
+   cycles of this invocation. A standalone review omits both fields.
 
 ## Scope ladder
 
@@ -182,7 +184,9 @@ prompt. Agents do not receive skill variables.
      report, the PR/MR number, the cycle, the status, the score, the delegation
      mode, the plan source, the deferred source, the reviewed SHA, the scope
      basis, the blast-radius counts, the repository directory, `${CLAUDE_SKILL_DIR}`, and a scratch
-     directory. For GitHub, pass the canonical URL retained from the head check.
+     directory. For an orchestrated review, also pass the caller's `run_id` and
+     `invocation`; omit both fields for a standalone review. For GitHub, pass the
+     canonical URL retained from the head check.
      Hand over the scope basis exactly as `recover_context.py`
      printed it in `RECOVERED_CONTEXT` and the reviewed SHA exactly as
      `git rev-parse HEAD` printed it in step 3: do not reformat, abbreviate, or

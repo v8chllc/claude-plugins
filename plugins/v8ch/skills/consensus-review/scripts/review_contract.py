@@ -79,6 +79,7 @@ METADATA_KEYS: frozenset[str] = frozenset(
     }
 )
 SCHEMA_2_KEYS = METADATA_KEYS - {"deferred_source"}
+INVOCATION_KEYS = frozenset({"run_id", "invocation"})
 COUNT_KEYS: tuple[str, ...] = ("files_touched", "findings_opened", "findings_closed")
 
 _WINDOWS_DRIVE_RE = re.compile(r"^[A-Za-z]:[\\/]")
@@ -374,7 +375,7 @@ def validate_metadata(payload: object) -> dict[str, Any]:
     keys = set(payload)
     expected = METADATA_KEYS if version == SCHEMA_VERSION else SCHEMA_2_KEYS
     missing = sorted(expected - keys)
-    unexpected = sorted(keys - expected)
+    unexpected = sorted(keys - expected - INVOCATION_KEYS)
     if missing or unexpected:
         raise ContractError(
             "Metadata key set mismatch"
@@ -382,6 +383,15 @@ def validate_metadata(payload: object) -> dict[str, Any]:
             + (f"; unexpected: {', '.join(unexpected)}" if unexpected else "")
             + "."
         )
+    invocation_fields = keys & INVOCATION_KEYS
+    if invocation_fields:
+        if invocation_fields != INVOCATION_KEYS:
+            raise ContractError(
+                "Metadata 'run_id' and 'invocation' must appear together."
+            )
+        if not isinstance(payload["run_id"], str):
+            raise ContractError("Metadata 'run_id' must be a string.")
+        _require_int(payload["invocation"], key="invocation", minimum=1, maximum=None)
     if payload["type"] != COMMENT_TYPE:
         raise ContractError(
             f"Metadata 'type' must be '{COMMENT_TYPE}', got {payload['type']!r}."
@@ -448,6 +458,8 @@ def build_metadata(
     findings_opened: int,
     findings_closed: int,
     deferred_source: str = "none",
+    run_id: str | None = None,
+    invocation: int | None = None,
 ) -> dict[str, Any]:
     """Build and validate the schema-v3 metadata payload for a review comment."""
     payload: dict[str, Any] = {
@@ -465,6 +477,8 @@ def build_metadata(
         "status": status,
         "type": COMMENT_TYPE,
     }
+    if run_id is not None or invocation is not None:
+        payload.update(run_id=run_id, invocation=invocation)
     return validate_metadata(payload)
 
 

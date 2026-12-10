@@ -9,7 +9,7 @@ Use only the existing `orchestration-record`, `orchestration-snapshot`, `orchest
 In every complete coordination record:
 
 - Set `plan`, `plan_accepted`, and every repository's `work_item`, `pull_request` and `continues` to `null`.
-- Omit `review_invocations`. No review capability, invocation gate, clean-review coverage or corrective run applies. There is no timebox or budget.
+- No review capability, invocation gate, clean-review coverage or corrective run applies. There is no timebox or budget.
 - Keep repository identities, baseline SHAs, resolved profiles, `relays`, `deferred`, phase and timestamps. Record the resolved default branch and local `spike/<run_id>` branch per repository; before branch creation `branch` is `null`.
 - Add top-level `findings_comment` and `check_comment`, initially `null`, then the current read-back URLs. A replacement findings comment invalidates the old check: set `check_comment` to `null` until a fresh check of the complete replacement is posted. Preserve earlier comment identities in visible coordination history.
 

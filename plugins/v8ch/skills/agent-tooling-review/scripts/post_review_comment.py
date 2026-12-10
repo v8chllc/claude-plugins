@@ -36,13 +36,31 @@ def valid_marker(value: object) -> bool:
         and re.fullmatch(r"[0-9a-f]{40}", value["reviewed_sha"]) is not None
         and isinstance(value.get("status"), str)
         and value["status"] in STATUSES
+        and (
+            ("run_id" not in value and "invocation" not in value)
+            or (
+                isinstance(value.get("run_id"), str)
+                and type(value.get("invocation")) is int
+                and value["invocation"] > 0
+            )
+        )
     )
 
 
-def render_report(body: str, cycle: int, reviewed_sha: str, status: str) -> str:
-    metadata = dict(
+def render_report(
+    body: str,
+    cycle: int,
+    reviewed_sha: str,
+    status: str,
+    *,
+    run_id: str | None = None,
+    invocation: int | None = None,
+) -> str:
+    metadata: dict[str, object] = dict(
         schema_version=1, cycle=cycle, reviewed_sha=reviewed_sha, status=status
     )
+    if run_id is not None or invocation is not None:
+        metadata.update(run_id=run_id, invocation=invocation)
     if not valid_marker(metadata) or MARKER.search(body):
         raise ValueError("invalid or duplicate review metadata")
     return (
@@ -108,6 +126,10 @@ def main() -> int:
     parser.add_argument("--cycle", type=int)
     parser.add_argument("--reviewed-sha")
     parser.add_argument("--status", choices=sorted(STATUSES))
+    parser.add_argument("--run-id", help="Run identifier for an orchestrated review")
+    parser.add_argument(
+        "--invocation", type=int, help="Invocation number within the run (>= 1)"
+    )
     parser.add_argument("--recover", action="store_true", help="Read prior PR reviews")
     args = parser.parse_args()
 
@@ -131,7 +153,9 @@ def main() -> int:
     ):
         parser.error("--cycle, --reviewed-sha and --status must be supplied together")
     if args.recover:
-        if args.body_file is not None or any(value is not None for value in metadata):
+        if args.body_file is not None or any(
+            value is not None for value in (*metadata, args.run_id, args.invocation)
+        ):
             parser.error("--recover cannot be combined with posting arguments")
         try:
             result = subprocess.run(
@@ -188,10 +212,17 @@ def main() -> int:
             return 1
     assert args.body_file is not None
     rendered: str | None = None
+    if (args.run_id is None) != (args.invocation is None):
+        parser.error("--run-id and --invocation must be supplied together")
+    if args.run_id is not None and args.cycle is None:
+        parser.error("--run-id and --invocation require a review cycle")
     if args.cycle is not None:
         try:
             rendered = render_report(
-                args.body_file.read_text(encoding="utf-8"), *metadata
+                args.body_file.read_text(encoding="utf-8"),
+                *metadata,
+                run_id=args.run_id,
+                invocation=args.invocation,
             )
         except ValueError as exc:
             parser.error(str(exc))

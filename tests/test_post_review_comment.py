@@ -127,6 +127,40 @@ def capture_posts(module: ModuleType, monkeypatch: pytest.MonkeyPatch) -> list[d
     return posted
 
 
+@pytest.mark.parametrize(
+    ("fields", "expected"),
+    [
+        (
+            ["--run-id", "change-set-run", "--invocation", "2"],
+            {"run_id": "change-set-run", "invocation": 2},
+        ),
+        ([], {}),
+        (["--run-id", "change-set-run"], None),
+        (["--invocation", "2"], None),
+    ],
+)
+def test_poster_writes_run_id_and_invocation_as_a_pair(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    fields: list[str],
+    expected: dict[str, object] | None,
+) -> None:
+    module = load_post_review_comment()
+    posts = capture_posts(module, monkeypatch)
+    args = base_args(*write_inputs(tmp_path))
+
+    result = module.main(args + fields)
+    if expected is None:
+        assert result == 1
+        assert not posts
+    else:
+        assert result == 0
+        marker = json.loads(posts[0]["body"].splitlines()[1])
+        assert {
+            key: marker[key] for key in ("run_id", "invocation") if key in marker
+        } == expected
+
+
 def test_read_platform_defaults_to_github_without_an_env_file(tmp_path: Path) -> None:
     module = load_post_review_comment()
     assert module.read_platform_from_env(tmp_path) == "github"
