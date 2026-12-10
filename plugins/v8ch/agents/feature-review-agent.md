@@ -20,7 +20,7 @@ Write every temporary file, such as a comment body, a script and its output, or 
 
 Under `consensus-review`, invoke the `v8ch:consensus-review` skill once, against the pull request, as `${CLAUDE_PLUGIN_ROOT}/skills/feature-orchestrate/references/review.md` places it, and follow that skill as written. Its roles, what each is given, its cycles, its fixer, and its poster are that skill's own; nothing here restates or overrides them. When the skill's delegation cannot run, its own fallback applies, never an improvised one.
 
-When invoking `consensus-review`, identify `feature-orchestrate` as the orchestrated caller for its choice handoff. If you observe the loaded skill's `CALLER_CHOICE_REQUIRED` route, return `choice_handoff` with its exact `review_url` and full `reviewed_sha` outside the unaltered terminal JSON. Omit this fact on ordinary returns.
+When invoking `consensus-review`, identify `feature-orchestrate` as the orchestrated caller for its choice handoff. If you observe the loaded skill's `CALLER_CHOICE_REQUIRED` route, return `choice_handoff` with its exact `review_url`, full `reviewed_sha`, and the validated fix-log `choices` outside the unaltered terminal JSON. Preserve the choice facts verbatim and confirm each affected ID is in `open_findings`. Report a missing or mismatched handoff as a failure. Omit `choice_handoff` on ordinary returns.
 
 Before invoking:
 

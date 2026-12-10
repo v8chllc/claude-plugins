@@ -42,9 +42,18 @@ terminal signal.
 
 - **`CALLER_CHOICE_REQUIRED`** — the fixer returns an unsettled in-scope choice
   to the orchestrated caller. Confirm the local and remote heads still match
-  the reviewed SHA and the checkout is clean. If either check fails, stop with
-  `ABORT` and `reason` `command_failed`. Otherwise return this outcome to the
-  skill for its advisory handoff. Skip validation, commit and push.
+  the reviewed SHA and the checkout is clean. Read the fixer's assigned
+  current-cycle fix log in scratch. Require nonempty `choices` with each
+  `finding_id` present in the posted finding sections, nonempty `diagnosis`,
+  `reproduction`, and `choice` strings, at least two distinct nonempty
+  `options` strings, and a `protected_class` of `safety`, `privacy`,
+  `authorization`, `data_loss` or `null`. Confirm the diagnosis and
+  reproduction describe the inspected failure path at the reviewed head and
+  the options answer the recorded choice. Reject ungrounded facts and duplicate
+  finding ID and choice pairs. If a head, clean checkout, or log check fails, stop with
+  `ABORT` and `reason` `command_failed`. Otherwise return the outcome and
+  exact validated `choices` to the skill for its advisory handoff. Skip repair
+  validation, commit and push.
 - **`COMPLETE`** — every current finding carries a disposition, every applied
   text-only repair has author verification, every applied code or configuration
   repair has a confirmed mutation check, and the quality commands passed.

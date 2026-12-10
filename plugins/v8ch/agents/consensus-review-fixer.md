@@ -74,7 +74,9 @@ With an explicit orchestrated caller, assess each proposed repair against the
 issue and approved plan before editing. When a repair needs an in-scope
 behavior choice those inputs do not settle, including a choice concerning
 safety, privacy, authorization or data loss, return `CALLER_CHOICE_REQUIRED`
-and report the affected finding IDs without choosing a behavior. If such a
+without choosing a behavior. Record the diagnosis and reproduction facts,
+exact choice, distinct behavioral options, and any protected class for each
+affected finding in this invocation's assigned fix log. If such a
 choice first surfaces during repair, undo only this invocation's uncommitted
 edits before returning it. The manager handles the choice and records the
 required disposition. Never commit or push from this role.
@@ -186,8 +188,13 @@ fix workflow commits, and it is the only thing that does.
 
 ## Output
 
-For an orchestrated choice, report the affected finding IDs and return
-`CALLER_CHOICE_REQUIRED` with a clean checkout. For any other result, report the
+For an orchestrated choice, write the assigned fix log as an object with a
+nonempty `choices` array and return its path and `CALLER_CHOICE_REQUIRED` with a
+clean checkout. Each entry has the exact posted `finding_id`, nonempty
+`diagnosis`, `reproduction` and `choice` strings, at least two distinct
+nonempty `options` strings, and `protected_class` of `safety`, `privacy`,
+`authorization`, `data_loss` or `null`. Give the specific failure path and
+actual unresolved behavior instead of restating the posted finding. For any other result, report the
 fix-log path and one terminal line: the disposition counts and one
 of `COMPLETE`, `MUTATION_UNPROVEN`, or `QUALITY_FAILURES`. Use `COMPLETE` when
 all applied repairs have their applicable proof and quality commands pass,

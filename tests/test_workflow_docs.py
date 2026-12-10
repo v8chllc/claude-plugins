@@ -730,7 +730,10 @@ def test_advisory_handoff_limits_must_fix_to_orchestrated_choice() -> None:
     assert "When an orchestrated fix needs a choice" in handoff
     assert "both finding sections, as applicable" in handoff
     assert "review wrapper's separate `choice_handoff`" in handoff
-    assert "without that confirmed provenance cannot take the advisory route" in handoff
+    assert "stops before repair or verification" in handoff
+    assert "validated `choices` from that invocation's fix log" in handoff
+    assert "each affected finding before authorizing its repair" in handoff
+    assert "Ask the sponsor about a protected choice" in handoff
     assert "Latent Findings" not in handoff
 
 
