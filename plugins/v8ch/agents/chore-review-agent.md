@@ -13,7 +13,7 @@ Immediately before invocation, confirm local `HEAD` and the PR head still equal 
 
 Return the capability's terminal result, review comment URL, reviewed SHA, any fix SHA and open finding IDs unchanged. The manager applies `workflows/contracts/finding-policy.md` and routes corrections to the retained builder.
 
-When invoking `consensus-review`, identify `chore-orchestrate` as the orchestrated caller for its choice handoff. If you observe the loaded skill's `CALLER_CHOICE_REQUIRED` route, return `choice_handoff` with its exact `review_url` and full `reviewed_sha` outside the unaltered terminal JSON. Omit this fact on ordinary returns.
+When invoking `consensus-review`, identify `chore-orchestrate` as the orchestrated caller for its choice handoff. If you observe the loaded skill's `CALLER_CHOICE_REQUIRED` route, return `choice_handoff` with its exact `review_url`, full `reviewed_sha`, and the validated fix-log `choices` outside the unaltered terminal JSON. Preserve the choice facts verbatim and confirm each affected ID is in `open_findings`. Report a missing or mismatched handoff as a failure. Omit `choice_handoff` on ordinary returns.
 
 ## Agent tooling review
 

@@ -85,9 +85,40 @@ def test_orchestrated_choices_return_before_internal_fix_commit() -> None:
     assert "undo only this invocation's uncommitted" in fixer
     assert fix.index("**`CALLER_CHOICE_REQUIRED`**") < fix.index("## Step 3")
     assert "checkout is clean" in fix
-    assert "Skip validation, commit and push" in fix
+    assert "validation, commit and push" in fix
     assert "`--builder-choice-handoff`" in routing_step
     assert "for the explicit orchestrated caller" in routing_step
     assert "posted score, status, URL and reviewed SHA" in " ".join(
         routing_step.split()
     )
+
+
+def test_choice_context_reaches_manager_outside_the_native_signal() -> None:
+    _, _, routing_step = workflow_steps()
+    fix = (SKILL.parent / "references/fix-workflow.md").read_text(encoding="utf-8")
+    fixer = (REPO_ROOT / "plugins/v8ch/agents/consensus-review-fixer.md").read_text(
+        encoding="utf-8"
+    )
+    for field in (
+        "finding_id",
+        "diagnosis",
+        "reproduction",
+        "choice",
+        "options",
+        "protected_class",
+    ):
+        assert f"`{field}`" in fixer
+        assert f"`{field}`" in fix
+    assert "assigned fix log" in fixer
+    assert "current-cycle fix log in scratch" in fix
+    assert "Reject ungrounded facts and duplicate" in fix
+    assert "finding does not match" in routing_step
+    assert "validated `choices` to the invoking review wrapper" in routing_step
+    assert "unchanged native" in routing_step
+    for workflow in ("change-set", "feature", "chore"):
+        agent = REPO_ROOT / "plugins/v8ch/agents" / f"{workflow}-review-agent.md"
+        wrapper = agent.read_text(encoding="utf-8")
+        assert (
+            "validated fix-log `choices` outside the unaltered terminal JSON" in wrapper
+        )
+        assert "each affected ID is in `open_findings`" in wrapper

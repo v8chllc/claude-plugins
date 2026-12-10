@@ -224,8 +224,12 @@ prompt. Agents do not receive skill variables.
      workflow returns `CALLER_CHOICE_REQUIRED` for the explicit orchestrated caller,
      rerun the advisory helper on the same posted report with
      `--builder-choice-handoff`. The helper selects numbered entries from both
-     finding sections in report order. Emit `REVIEW_COMPLETE_WITH_FINDINGS`
-     with those entries and the unchanged posted score, status, URL and
+     finding sections in report order. Confirm each validated fix-log
+     `finding_id` is in this returned list. If a choice is missing or a
+     finding does not match, emit `ABORT` with `reason` `command_failed`.
+     Pass the validated `choices` to the invoking review wrapper as handoff
+     context. Emit `REVIEW_COMPLETE_WITH_FINDINGS` with the unchanged native
+     shape, the ordered open findings, and the posted score, status, URL and
      reviewed SHA. Stop before another cycle.
      Otherwise, review again if the budget allows. The capped invocation still
      runs this normal fix workflow, including its quality and proof checks. It
