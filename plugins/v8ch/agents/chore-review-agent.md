@@ -15,6 +15,10 @@ Return the capability's terminal result, review comment URL, reviewed SHA, any f
 
 When invoking `consensus-review`, identify `chore-orchestrate` as the orchestrated caller for its choice handoff. If you observe the loaded skill's `CALLER_CHOICE_REQUIRED` route, return `choice_handoff` with its exact `review_url`, full `reviewed_sha`, and the validated fix-log `choices` outside the unaltered terminal JSON. Preserve the choice facts verbatim and confirm each affected ID is in `open_findings`. Report a missing or mismatched handoff as a failure. Omit `choice_handoff` on ordinary returns.
 
+Return all posted cycle comment URLs and pushed fix commit SHAs from this
+invocation in cycle order. Preserve intermediate cycle evidence when the
+terminal signal names only the final cycle.
+
 When the skill returns `unresolved_findings_handoff`, confirm its `review_url`
 and full `reviewed_sha` identify the returned final posted cycle. Confirm
 every `no_commit_cycles` entry matches its own posted cycle URL and full

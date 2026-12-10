@@ -187,7 +187,9 @@ def test_advisory_review_handoff_gates_proof_on_complete_decisions_and_reviewed_
         "If any ID is missing, duplicated, or undecided, stop before verification"
         in handoff
     )
-    assert "A head with all findings declined or deferred may continue" in handoff
+    assert (
+        "A head with all returned findings declined or deferred may continue" in handoff
+    )
     assert "The builder makes only those changes and commits a new head" in handoff
     assert (
         "use the normal review invocation gate to charge and invoke a fresh review"
@@ -765,10 +767,9 @@ def test_fully_dispositioned_advisory_review_covers_unchanged_head() -> None:
         "`REVIEW_COMPLETE_WITH_FINDINGS` result never establish coverage."
     ) in coverage
     assert (
-        "A head with all findings declined or deferred may continue to "
-        "verification or scope on that same reviewed SHA. "
-        "That review is then the clean review covering that head for freeze "
-        "and merge-ready."
+        "A head with all returned findings declined or deferred may continue to "
+        "verification or scope on that same reviewed SHA only after "
+        '"Consensus-review finding reconciliation" clears earlier findings.'
     ) in handoff
     assert "and `REVIEW_COMPLETE_WITH_FINDINGS` never establish coverage" not in state
 
@@ -2572,7 +2573,7 @@ def test_earlier_no_commit_disposition_evidence_reaches_spent_budget() -> None:
         assert "including all earlier no-commit evidence, unchanged" in prompt
     state = (
         read(RUN_STATE)
-        .split("### Spent consensus-review budget", 1)[1]
+        .split("### Consensus-review finding reconciliation", 1)[1]
         .split("## Plan comment", 1)[0]
     )
     assert "read it back before continuing or stopping" in state
@@ -2582,6 +2583,54 @@ def test_earlier_no_commit_disposition_evidence_reaches_spent_budget() -> None:
     assert "Later silence or a reused ID does not close it." in state
     assert "declined F-1 with a reproduction and left F-2 `work-item-required`" in state
     assert "`Review budget spent with open findings: F-2`" in state
+
+
+def test_unsupported_orchestrated_decline_reaches_spent_budget_as_open() -> None:
+    consensus = WORKSPACE_ROOT / "skills/consensus-review"
+    fixer = " ".join(read(CLAUDE_AGENTS_DIR / "consensus-review-fixer.md").split())
+    fix = " ".join(read(consensus / "references/fix-workflow.md").split())
+    assert "decline a numbered finding only with a reproduction" in fixer
+    assert "put its reproduction and observed result at the reviewed SHA" in fixer
+    assert (
+        "Insufficient decline evidence does not invalidate the handoff identity." in fix
+    )
+    assert "apply Step 2’s decline validation to every ordinary fix outcome" in fix
+    assert "Return `NO_CHANGE` when none remains unresolved" in fix
+    assert fix.index("Budget exhausted with unresolved dispositions") < fix.index(
+        "Budget exhausted, nothing was committed"
+    )
+    assert "reason-only decline for F-1 with no commit leaves F-1 open" in fix
+
+
+def test_earlier_committed_cycle_keeps_open_findings_after_a_quiet_review() -> None:
+    consensus = WORKSPACE_ROOT / "skills/consensus-review"
+    skill = " ".join(read(consensus / "SKILL.md").split())
+    assert "Return every cycle report URL and pushed fix commit SHA" in skill
+    for workflow in ("change-set", "feature", "chore"):
+        agent = CLAUDE_AGENTS_DIR / f"{workflow}-review-agent.md"
+        assert "Preserve intermediate cycle evidence" in read(agent)
+    rule = read(RUN_STATE).split("### Consensus-review finding reconciliation", 1)[1]
+    assert "each cycle that pushed a fix, read the matched fix commit" in rule
+    assert "recorded cycle and parent SHA" in rule
+    assert "including `partial`, `work-item-required`" in rule
+    assert "open IDs and the matched fix commit or no-commit evidence" in rule
+    assert "later report's silence or an identical report-local ID" in rule
+
+
+def test_earlier_open_finding_holds_consensus_clean_and_advisory_gates() -> None:
+    state = read(RUN_STATE)
+    no_delta = state.split("**Clean-review coverage and no-delta record.**", 1)[1]
+    no_delta = no_delta.split("\n- ", 1)[0]
+    assert "Before accepting either `consensus-review` result" in no_delta
+    assert "require every applicable finding to have a terminal disposition" in no_delta
+    rule = state.split("### Consensus-review finding reconciliation", 1)[1]
+    assert "even when the final advisory list is fully dispositioned" in rule
+    assert "Once the budget is spent, apply the stop below." in rule
+    for workflow in ("change-set", "feature", "chore"):
+        manager = WORKSPACE_ROOT / f"skills/{workflow}-orchestrate/SKILL.md"
+        review = workflow_step(manager, "Review")
+        assert 'Apply "Consensus-review finding reconciliation"' in review
+        assert "before accepting any `consensus-review` pass" in review
 
 
 # PM-124: one run may span any participating set, while each contract stays
