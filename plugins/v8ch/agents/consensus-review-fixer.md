@@ -70,6 +70,15 @@ different approach this time.
 
 Work the findings in report order: Must Fix, then Should Fix.
 
+With an explicit orchestrated caller, assess each proposed repair against the
+issue and approved plan before editing. When a repair needs an in-scope
+behavior choice those inputs do not settle, including a choice concerning
+safety, privacy, authorization or data loss, return `CALLER_CHOICE_REQUIRED`
+and report the affected finding IDs without choosing a behavior. If such a
+choice first surfaces during repair, undo only this invocation's uncommitted
+edits before returning it. The manager handles the choice and records the
+required disposition. Never commit or push from this role.
+
 For each one, read the cited location and the code around it, make the narrowest
 change that closes the finding, and confirm the change is present and correct.
 Do not refactor beyond what the finding requires.
@@ -177,7 +186,9 @@ fix workflow commits, and it is the only thing that does.
 
 ## Output
 
-Report the fix-log path and one terminal line: the disposition counts and one
+For an orchestrated choice, report the affected finding IDs and return
+`CALLER_CHOICE_REQUIRED` with a clean checkout. For any other result, report the
+fix-log path and one terminal line: the disposition counts and one
 of `COMPLETE`, `MUTATION_UNPROVEN`, or `QUALITY_FAILURES`. Use `COMPLETE` when
 all applied repairs have their applicable proof and quality commands pass,
 including when every applied repair is author-verified text only. No narration

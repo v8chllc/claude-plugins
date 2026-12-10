@@ -718,15 +718,19 @@ def test_synchronized_pair_review_fix_reaches_sibling_builder(path: Path) -> Non
     )
 
 
-def test_advisory_handoff_names_only_should_fix_findings() -> None:
+def test_advisory_handoff_limits_must_fix_to_orchestrated_choice() -> None:
     state = read(RUN_STATE)
     handoff = state.split("### Advisory consensus-review handoff\n", 1)[1].split(
         "\nFor each returned finding", 1
     )[0]
     assert (
-        "`open_findings` gives ordered `{id, section}` pairs from `Should Fix` only."
-        in handoff
+        "An ordinary advisory return has `passing` status "
+        "and `Should Fix` entries only." in handoff
     )
+    assert "When an orchestrated fix needs a choice" in handoff
+    assert "both finding sections, as applicable" in handoff
+    assert "review wrapper's separate `choice_handoff`" in handoff
+    assert "without that confirmed provenance cannot take the advisory route" in handoff
     assert "Latent Findings" not in handoff
 
 
@@ -2855,7 +2859,8 @@ def test_verifier_identity_covers_full_proof_and_no_post(agent: Path) -> None:
     """Distinguish full proof and no-post outputs."""
     output = read(agent).split("## Output", 1)[1].split("## Stop rule", 1)[0]
     assert "Return the full comment's own URL as `proof_comment_url`" in output
-    assert "no-post result returns no new proof identity" in output
+    assert "untyped no-post result returns no new proof identity" in output
+    assert "`proof_disposition: unchanged`" in output
     assert "A correction that changes no disposition is not posted" in output
 
 
@@ -4402,7 +4407,10 @@ def test_corrective_verifiers_prioritize_reuse_and_attribute_results() -> None:
         "In a corrective run, first decide whether each repository you verify"
     )
     for path, following in (
-        (WORKSPACE_ROOT / "agents/feature-verify-agent.md", "Post the result under"),
+        (
+            WORKSPACE_ROOT / "agents/feature-verify-agent.md",
+            "Otherwise post the result under",
+        ),
         (
             WORKSPACE_ROOT / "agents/change-set-verify-agent.md",
             "1. Confirm the checkout",
@@ -4584,3 +4592,37 @@ def test_sponsor_marker_starts_with_the_run_and_keeps_process_amendment() -> Non
         "meaning is clear; the next coordination record notes the correction."
     ) in state
     assert "supersedes" not in state
+
+
+def test_same_run_proof_corrections_distinguish_unchanged_proof_from_failed_post() -> (
+    None
+):
+    state = read(RUN_STATE)
+    assert "an explicit same-run correction may return" in state
+    assert "supplies those exact URLs" in state
+    assert "reads the same URLs back again" in state
+    assert "an unspecified no-post return remains `BLOCKED`" in state
+    for workflow in ("change-set", "feature"):
+        root = WORKSPACE_ROOT / "skills" / f"{workflow}-orchestrate"
+        verification = workflow_step(root / "SKILL.md", "Verify")
+        assert "`proof_disposition: posted`" in verification
+        assert "`proof_disposition: unchanged`" in verification
+        assert "re-reads" in verification
+        assert "mismatched" in verification and "`BLOCKED`" in verification
+        verifier = read(WORKSPACE_ROOT / "agents" / f"{workflow}-verify-agent.md")
+        assert "`proof_disposition: unchanged`" in verifier
+        assert "`proof_disposition: posted`" in verifier
+
+
+def test_feature_orient_distinguishes_builder_choices_from_other_conflicts() -> None:
+    lifecycle = read(
+        WORKSPACE_ROOT / "skills/feature-orchestrate/references/slice-lifecycle.md"
+    )
+    orient = next(
+        line for line in lifecycle.splitlines() if line.startswith("| 1. Orient")
+    )
+    assert "outside the builder-choice cases below" in orient
+    assert "Unexpected changes overlap the planned edit" in orient
+    assert "behavior contradicts a governing decision" in lifecycle
+    assert "record it as a builder choice and continue" in lifecycle
+    assert "escalate safety, privacy, authorization or data-loss" in lifecycle

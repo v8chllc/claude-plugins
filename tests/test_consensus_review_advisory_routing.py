@@ -70,3 +70,24 @@ def test_passing_summary_assigns_open_findings_to_caller() -> None:
     passing_rule = poster.split("- `passing` —", 1)[1].split("- `failing` —", 1)[0]
     assert "The caller will disposition the open findings" in passing_rule
     assert "A fix cycle will address" not in passing_rule
+
+
+def test_orchestrated_choices_return_before_internal_fix_commit() -> None:
+    _, _, routing_step = workflow_steps()
+    fix = (SKILL.parent / "references/fix-workflow.md").read_text(encoding="utf-8")
+    fixer = (REPO_ROOT / "plugins/v8ch/agents/consensus-review-fixer.md").read_text(
+        encoding="utf-8"
+    )
+    assert (
+        "assess each proposed repair against the" in fixer and "before editing" in fixer
+    )
+    assert "safety, privacy, authorization or data loss" in fixer
+    assert "undo only this invocation's uncommitted" in fixer
+    assert fix.index("**`CALLER_CHOICE_REQUIRED`**") < fix.index("## Step 3")
+    assert "checkout is clean" in fix
+    assert "Skip validation, commit and push" in fix
+    assert "`--builder-choice-handoff`" in routing_step
+    assert "for the explicit orchestrated caller" in routing_step
+    assert "posted score, status, URL and reviewed SHA" in " ".join(
+        routing_step.split()
+    )

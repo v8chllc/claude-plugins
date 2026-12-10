@@ -462,3 +462,42 @@ def test_the_status_band_follows_the_score(status: str, score: int, ok: bool) ->
         return
     with pytest.raises(contract.ContractError):
         contract.validate_status_band(status, score)
+
+
+def test_builder_choice_advisory_cli_hands_off_both_sections(tmp_path: Path) -> None:
+    report_file = tmp_path / "report.md"
+    report_file.write_text(
+        advisory_report(80, "Failing", must_fix=True), encoding="utf-8"
+    )
+    command = [
+        sys.executable,
+        str(SCRIPTS_DIR / "review_contract.py"),
+        "advisory",
+        "--report-file",
+        str(report_file),
+        "--score",
+        "80",
+        "--status",
+        "failing",
+    ]
+    ordinary = subprocess.run(command, capture_output=True, text=True, check=True)
+    assert json.loads(ordinary.stdout) is None
+    handoff = subprocess.run(
+        [*command, "--builder-choice-handoff"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert json.loads(handoff.stdout) == [
+        {"id": "F-0", "section": "Must Fix"},
+        {"id": "F-1", "section": "Should Fix"},
+        {"id": "F-2", "section": "Should Fix"},
+    ]
+
+
+def test_builder_choice_advisory_rejects_duplicate_finding_ids() -> None:
+    report = advisory_report(80, "Failing", must_fix=True).replace("[F-0]", "[F-1]")
+    with pytest.raises(contract.ContractError, match="unique numbered findings"):
+        contract.advisory_open_findings(
+            report, score=80, status="failing", builder_choice_handoff=True
+        )

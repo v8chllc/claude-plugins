@@ -20,7 +20,8 @@ Invoke `v8ch:consensus-review-fixer` with:
 - `RECOVERED_CONTEXT`;
 - the cycle number;
 - the scratch directory for the fix log;
-- the repository directory and the absolute skill directory.
+- the repository directory and the absolute skill directory;
+- the explicit orchestrated caller, if supplied.
 
 The fixer gives every current finding exactly one disposition — `fixed`,
 `declined`, `partial`, or `work-item-required` — applies the in-scope changes,
@@ -31,7 +32,7 @@ The raw score is the only threshold input. There are no fix modes, no target
 thresholds, and no score-gap targeting.
 
 The fixer ends on one word: `COMPLETE`, `MUTATION_UNPROVEN`, or
-`QUALITY_FAILURES`.
+`QUALITY_FAILURES`, or `CALLER_CHOICE_REQUIRED` for an orchestrated choice.
 
 ## Step 2 — Read the fixer's result
 
@@ -39,6 +40,11 @@ The fixer returns a fix-log path and one terminal word. It never emits a signal:
 this workflow returns an outcome, and the orchestrator emits the run's single
 terminal signal.
 
+- **`CALLER_CHOICE_REQUIRED`** — the fixer returns an unsettled in-scope choice
+  to the orchestrated caller. Confirm the local and remote heads still match
+  the reviewed SHA and the checkout is clean. If either check fails, stop with
+  `ABORT` and `reason` `command_failed`. Otherwise return this outcome to the
+  skill for its advisory handoff. Skip validation, commit and push.
 - **`COMPLETE`** — every current finding carries a disposition, every applied
   text-only repair has author verification, every applied code or configuration
   repair has a confirmed mutation check, and the quality commands passed.
