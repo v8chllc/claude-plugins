@@ -2526,6 +2526,32 @@ def test_consensus_review_spent_budget_uses_the_shared_stop(workflow: str) -> No
     ) in rule
 
 
+def test_consensus_review_handoff_preserves_unresolved_no_commit_findings() -> None:
+    consensus = WORKSPACE_ROOT / "skills/consensus-review"
+    fix_workflow = " ".join(read(consensus / "references/fix-workflow.md").split())
+    assert "the exact posted report" in fix_workflow
+    assert "Exclude findings with a validated `declined` disposition" in fix_workflow
+    assert (
+        'the `MUTATION_UNPROVEN` outcome commits nothing and returns `["F-2"]`'
+        in fix_workflow
+    )
+    skill = read(consensus / "SKILL.md")
+    assert "before the unchanged native terminal block" in skill
+    assert "This includes a no-commit `BLOCKERS_REMAIN`" in skill
+    blocker_row = next(
+        row for row in skill.splitlines() if row.startswith("| `BLOCKERS_REMAIN`")
+    )
+    assert blocker_row.split("|")[3].strip() == (
+        "`score`, `review_url`, `commit_shas`, `work_items`"
+    )
+    for workflow in ("change-set", "feature", "chore"):
+        role = CLAUDE_AGENTS_DIR / f"{workflow}-review-agent.md"
+        assert "Require a nonempty handoff for `BLOCKERS_REMAIN`" in read(role)
+    state = read(RUN_STATE)
+    assert "Do not substitute every ID in the pre-fix report" in state
+    assert "`unresolved_findings_handoff` beside the native signal" in state
+
+
 # PM-124: one run may span any participating set, while each contract stays
 # identical in the Codex and Claude packages.
 @pytest.mark.parametrize("skill", CHORE_SKILLS, ids=rel)
@@ -3065,6 +3091,8 @@ def test_corrective_run_preserves_change_set_routing_and_comment_rules(
             "repository's current proof comment"
         ),
         "dispositions differ while the comments ran different checks",
+        "differing dispositions are valid results",
+        "Apply the disposition-specific routes below to each result",
         "stop `BLOCKED`, naming the criterion and every applicable comment",
         "A `not_verified` or `underived` row keeps the pull request draft",
         "Any repair commit requires a new current-head review before verification",
@@ -3328,6 +3356,9 @@ def test_change_set_verifier_limits_prior_proof_to_relevant_rows() -> None:
     assert "carry forward corrective-run evidence" in agent
     assert "exact URL supplied for an explicit same-head correction" in agent
     assert "fails against the baseline" in agent
+    assert "Obtain the effective commands independently" in agent
+    assert "name the source that supplied them" not in agent
+    assert "**Quality commands:** <each command>" in read(VERIFICATION_COMMENT)
     assert "**Dispositions at <short sha>:**" not in read(VERIFICATION_COMMENT)
 
 
@@ -3922,30 +3953,24 @@ def test_named_child_template_resolves_every_field() -> None:
     text = read(TEMPLATE).split("## Workspace named-child example\n", 1)[1]
     blocks = validate_workspace_profile(named_workspace_example())
     assert blocks[2] == ("Child repository: example/widgets", ["review_capability"])
-    rows = re.findall(
-        r"^\| `([a-z_]+)` \| (.*?) \| (.*?) \| (.*?) \| (.*?) \|$", text, re.MULTILINE
-    )
+    rows = re.findall(r"^\| `([a-z_]+)` \| ([^|]+) \| ([^|]+) \|$", text, re.MULTILINE)
     assert [row[0] for row in rows] == profile_fields()
+    assert "| Source |" not in text
+    assert "which source supplied each field" not in read(TEMPLATE)
     default_yaml = re.findall(
         r"```yaml\n(.*?)```", named_workspace_example(), re.DOTALL
     )[1]
     defaults = dict(re.findall(r"^([a-z_]+): (.+)$", default_yaml, re.MULTILINE))
     defaults["branch_naming"] = defaults["branch_naming"].strip('"')
-    for field, named_value, named_source, other_value, other_source in rows:
+    for field, named_value, other_value in rows:
         expected = defaults.get(
             field, {"journey": "none", "loop_ceiling": "0"}.get(field)
         )
         assert other_value == expected, field
-        assert other_source == (
-            "default child block" if field in defaults else "field default"
-        )
         if field == "review_capability":
-            assert (named_value, named_source) == (
-                "agent-tooling-review",
-                "named child block: example/widgets",
-            )
+            assert named_value == "agent-tooling-review"
         else:
-            assert (named_value, named_source) == (other_value, other_source)
+            assert named_value == other_value
     assert "that value wins over the named block's `agent-tooling-review`" in text
 
 

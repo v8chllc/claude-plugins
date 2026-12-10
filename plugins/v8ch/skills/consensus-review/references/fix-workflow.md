@@ -124,7 +124,23 @@ On success, capture the pushed commit SHAs.
 ## Step 5 — Return to the orchestrator
 
 Report the outcome, the pushed SHAs (or an empty list), and the work-item
-records. The orchestrator routes, in this order — the first match wins, so two
+records.
+
+For a trusted `orchestrated_caller`, also return the unresolved finding IDs
+from this cycle. Match the fix log's Dispositions and Mutation Checks to the
+numbered findings in the exact posted report. Reject unknown or duplicate
+disposition IDs, invalid dispositions, and missing or contradictory proof for
+an ID reported as mutation-unproven. A missing disposition leaves its finding
+unresolved. Include `partial`, `work-item-required`, and mutation-unproven
+findings, and any `fixed` finding whose repair did not land on the remote PR/MR
+head. Exclude findings with a validated `declined` disposition and findings
+whose verified repairs landed. Return the unique IDs in posted report order.
+For example, if F-1 is declined with reproduction and F-2 has an unconfirmed
+mutation check, the `MUTATION_UNPROVEN` outcome commits nothing and returns
+`["F-2"]`. Missing or invalid evidence for the handoff returns `ABORT` with
+`reason: command_failed` and the concrete gap.
+
+The orchestrator routes, in this order — the first match wins, so two
 identical runs cannot end on different signals:
 
 1. The fix log leaves a current finding with no disposition, or the fixer

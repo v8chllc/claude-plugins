@@ -30,7 +30,7 @@ Posted by the verify agent under the posting and read-back rule in `workflows/co
 | --- | --- | --- | --- | --- | --- |
 | <row number; one row per criterion> | <criterion text, verbatim> | <the check that would show it unmet> | pass \| fail \| not_verified \| underived \| pending_sponsor | <short sha the disposition was reached at> | <path:line, link, or the row's block under Evidence below; a replaced row begins "replaces <old disposition> at <old sha>"> |
 
-**Quality commands:** <source that supplied them: repository profile, named child block, default child block, or manifest> — <each command> — <pass or fail; its output is under Evidence>
+**Quality commands:** <each command> — <pass or fail; its output is under Evidence>
 **Replaced checks:** <criterion — old check — reason tied to the criterion's text, or none>
 **Observations:** <anything checked outside every criterion, and each regression guard run at the head, each numbered, its evidence under Evidence, or none>
 

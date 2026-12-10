@@ -225,8 +225,14 @@ prompt. Agents do not receive skill variables.
      context. Emit `REVIEW_COMPLETE_WITH_FINDINGS` with the unchanged native
      shape, the ordered open findings, and the posted score, status, URL and
      reviewed SHA. Stop before another cycle.
-     Otherwise, review again if the budget allows. For a terminal
-     fix workflow outcome, emit the signal following its Step 5 precedence list.
+     For other fix outcomes, follow the fix workflow’s Step 5 precedence list
+     to decide whether to review again or emit the terminal signal.
+     If an ordinary fix outcome ends a trusted orchestrated invocation with
+     unresolved findings, return `unresolved_findings_handoff` in the invocation
+     result before the unchanged native terminal block. Include the cycle's exact
+     `review_url`, full `reviewed_sha`, and ordered `finding_ids` from the
+     fix workflow. This includes a no-commit `BLOCKERS_REMAIN`. An ordinary
+     advisory or protected-choice handoff keeps its existing payload.
 
 ## Budget
 
@@ -292,7 +298,7 @@ at that point is `null`; a list with no entries is `[]`.
 | `NO_DIFF` | Nothing to review | `scope` |
 | `EVIDENCE_FAILED` | A reviewer failed the evidence gate twice | `failed_passes` |
 | `QUALITY_FAILURES` | Quality commands still fail after the fix pass; nothing is committed and the fixer's edits stay in the working tree | `score`, `review_url`, `failed_commands` |
-| `BLOCKERS_REMAIN` | The fix cycle pushed, but findings remain `partial` or `work-item-required` and the budget allows no further review, or the fixer returned a finding with no disposition | `score`, `review_url`, `commit_shas`, `work_items` |
+| `BLOCKERS_REMAIN` | The fix cycle pushed, but findings remain `partial` or `work-item-required` and the budget allows no further review, or the fixer returned a finding with no disposition or an unproven mutation check | `score`, `review_url`, `commit_shas`, `work_items` |
 | `PUSH_COMPLETE` | Fixes were committed and pushed, and the budget is exhausted before a `clean` review | `score`, `review_url`, `commit_shas`, `work_items` |
 | `MAX_REVIEWS_REACHED` | The third review is still not `clean` | `score`, `status`, `review_url`, `work_items` |
 | `ABORT` | An unrecoverable error | `reason`, `message`, `score`, `review_url` |
