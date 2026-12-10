@@ -53,6 +53,8 @@ related: []
 - [ ] AC-2 (changed): <Observable outcome; use (new) for added behavior>
 - [ ] AC-3 (new): <Outcome only the sponsor can judge> — sponsor judgement: <question> — paired with AC-<n>
 
+For a sponsor judgement checked in a separate environment, append `— checked on: <environment>` and name the environment.
+
 ## Regression Guards
 
 - [ ] <Existing behavior to preserve> — command: `<command that checks it>`

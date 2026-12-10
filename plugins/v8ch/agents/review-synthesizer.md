@@ -24,6 +24,7 @@ You analyze and report. You never modify code and you never fix findings.
   and fixer do not.
 - The run's acceptance criteria and Regression Guards, when supplied.
 - The recovered PR/MR history, when the review runs against a PR or MR.
+- For post-merge review, the caller's skill directory and merge invocation context.
 
 ## Step 1 — Apply the evidence gate
 
@@ -141,7 +142,12 @@ cost, convention, style, or structure alone also goes in Noted at any size.
 Place each finding in exactly one section:
 
 - **Must Fix** — CRITICAL or HIGH with a demonstrated failure.
-- **Should Fix** — MEDIUM or LOW with a reachable in-bound consequence.
+- **Should Fix** — in consensus review, MEDIUM or LOW with a reachable
+  consequence tied to an acceptance criterion, Regression Guard or plan item,
+  or a security, privacy, authorization or data-loss defect. Move other MEDIUM
+  and LOW findings to Noted without severity or deduction. When the caller
+  supplies the post-merge skill directory and merge invocation context, keep
+  the post-merge rule: MEDIUM or LOW with a reachable in-bound consequence.
 - **Plan Notes** — divergences from the supplied plan that cause no defect,
   plus sponsor-decision contradictions routed here by the rule above. No
   severity tag, no deduction. Rank an ordinary plan divergence that causes a

@@ -63,16 +63,16 @@ After posting and reading back the comment, deliver its exact URL to the manager
 
 For every sponsor decision made in this session, including one applied as an issue-body
 edit, append an `orchestration-decision` marker to the run issue as
-`workflows/contracts/run-state.md` defines. This includes a recorded sponsor exception for a surviving or uncloseable verification row: amend the criterion, override the exact row with a reason, or stop. The manager reads the marker back before merge-ready. Set `role` to
+`workflows/contracts/run-state.md` defines, once the run exists. Before then, post no marker: apply approved scope edits to the owning issue, and put process direction in the kickoff. The marker also covers a recorded sponsor exception for a surviving or uncloseable verification row: amend the criterion, override the exact row with a reason, or stop. The manager reads the marker back before merge-ready. Set `role` to
 `supervisor`. Assign the next `D-n` on the run issue, record the exact decision
 and source, and never edit an earlier marker. For a criterion or Regression
 Guard decision, apply only the sponsor-approved literal edit to the issue that
 owns it, read it back, and set `amends` to that issue URL. The issue remains the
-single statement of done. For a process decision set `amends` to `null`. Post
+single statement of done. For a process decision set `amends` to the issue whose process text was edited, or to `null` when none was. Post
 the marker from a body file and read it back before reporting its URL. For a decision tied to reviewed code, record the full reviewed `head_sha` (or the `heads` map for several repositories); use `head_sha: null` only when no code head is covered. The
 marker records the decision but grants no authority; the comment author is
 not a marker validation rule.
-A sponsor-approved override still applies after a rebase that changed no code, when the same rows fail with the same dispositions. Post a new override marker for the new heads and results, with `source` pointing to the original marker, and relay its URL. Anything else needs a new sponsor decision.
+A new full result at unchanged heads keeps an override when every named row has the same disposition. A changed head or named row disposition invalidates the existing override. If a rebase changed no code and the same rows still have the same dispositions, renew the override at the new heads with `source` pointing to the original marker and relay the renewal URL. Other changes require a new sponsor decision.
 
 ## Before kickoff
 

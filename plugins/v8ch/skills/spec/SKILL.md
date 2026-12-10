@@ -194,8 +194,12 @@ Every generated document uses these rules:
   sponsor-judged criterion as the pair. The verifier checks the pair and that
   the sponsor-judged state is reachable, then records reproduction steps at the
   checked head; the sponsor judges the question at pre-merge review, outside the
-  workflow. A sponsor verdict is not a regression test. The paired criterion is
-  the lasting guard. Ordinary criteria retain their existing form and evidence
+  workflow. For hardware, purchases, push notifications, or physical device
+  checks outside the verification environment, append
+  `— checked on: <environment>` to the sponsor-judged form and name the nonempty
+  environment where the sponsor checks it. For that form, the verifier checks
+  only the pair and records the exact question and environment. A sponsor
+  verdict is not a regression test. The paired criterion is the lasting guard. Ordinary criteria retain their existing form and evidence
   rules; Chore criteria always have deciding commands and never use this form.
 - **Regression guards**: existing behavior or conditions that must remain true after the change; move baseline-true expectations here and name a command for each guard. Retain the section for every delivery route; write `None` when no guard applies. Spike omits this section
 - **Edge cases and failure modes**: list an edge case only when the specified change introduces that failure mode. Entries are non-binding unless promoted to an acceptance criterion; put relevant cases in route details without adding an optional section.
@@ -203,7 +207,8 @@ Every generated document uses these rules:
 - **Feature evidence plan**: group all criteria by `AC-n` and state each group's
   kind of check: rendering test or journey, automated test, assertion or search,
   or inspection. For a sponsor-judged criterion, name the paired `AC-n` and
-  inspection of reachability; no check decides the sponsor's question. Name the
+  inspection of reachability, or its `checked on:` environment when specified.
+  For either form, no check decides the sponsor's question. Name the
   kind, not the test design. The plan enumerates every criterion by its identifier.
 - **Feature and change-set evidence statement**: list by `AC-n` the existing tests or
   journeys each `(changed)` criterion supersedes. A superseded test is an existing test
@@ -350,7 +355,8 @@ either satisfied or converted, never silently skipped:
    `(changed)` criterion, or says none exist and a test is added; it says `None`
    when no criterion is `(changed)`. Every chore criterion names its deciding
    command. A sponsor-judged Feature or Change-set criterion names its pair and
-   reachability inspection; its question is reserved for pre-merge review.
+   either a reachability inspection or its `checked on:` environment. The
+   question is reserved for pre-merge review.
 5. `## Source and Evidence` is populated as described above.
 6. Record every unresolved decision that materially affects implementation in `## Open Questions`, or write `None` there. Keep the item out of Ready until that section reads `None`.
 

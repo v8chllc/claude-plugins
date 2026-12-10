@@ -6,7 +6,7 @@ Before the capability starts a new invocation, the manager applies the review in
 
 ## Who invokes
 
-Under `agent-tooling-review`, follow `workflows/contracts/agent-tooling-review-loop.md`; a fresh review agent runs one recovered cycle at a time from the manager-prepared plan, head and deferred inputs. The manager owns the loop and records terminal dispositions for every finding.
+Under `agent-tooling-review`, follow `workflows/contracts/agent-tooling-review-loop.md`; a fresh review agent runs one recovered cycle at a time from the manager-prepared plan, head and deferred inputs. The manager owns the loop and records terminal dispositions for findings outside the Noted list.
 
 Under `consensus-review`, a fresh review agent runs each invocation, never the manager. It is given only the invocation gate's prepared inputs — the repository and its checkout, the pull request number, the validated head SHA, the prepared plan file and its source URL, the manager-prepared `deferred` input filtered to this repository and run-wide entries, and the readable criteria-and-guards file — and invokes the review skill exactly as that skill defines. It returns the cycle comment URLs, the final status, and the skill's signal, and the manager records and routes them. The manager never runs the review skill in its own context, and never authors, edits, copies, or templates a review report, a synthesis, or any review text: the review skill's own roles write every report.
 
