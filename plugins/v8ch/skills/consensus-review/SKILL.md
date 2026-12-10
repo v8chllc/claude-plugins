@@ -225,27 +225,8 @@ prompt. Agents do not receive skill variables.
      context. Emit `REVIEW_COMPLETE_WITH_FINDINGS` with the unchanged native
      shape, the ordered open findings, and the posted score, status, URL and
      reviewed SHA. Stop before another cycle.
-     For other fix outcomes, follow the fix workflow’s Step 5 precedence list
-     to decide whether to review again or emit the terminal signal.
-
-For a trusted orchestrated invocation, preserve each ordinary no-commit fix
-cycle's `{review_url, reviewed_sha, finding_ids, declined}` from the fix
-workflow and the exact posted review. Preserve the full reviewed SHA and
-report-local IDs in the entry before starting another cycle. For a cycle
-that pushes a fix, retain the pushed fix commit SHA and its originating report
-URL and full reviewed SHA using the existing review cycle and fix commit
-identities. Return every cycle report URL and pushed fix commit SHA in cycle
-order, including earlier cycles. The matched fix commit body carries those
-cycles' disposition evidence. At invocation end, return the existing `unresolved_findings_handoff` whenever the final ordinary
-fix cycle has unresolved IDs or any cycle has no-commit evidence. This includes
-a no-commit `BLOCKERS_REMAIN`. Pass the final
-posted cycle's exact `review_url`, full `reviewed_sha`, and ordered
-`finding_ids` from that cycle's ordinary fix outcome, or an empty ID list if
-it did not take that path. Include all preserved entries as `no_commit_cycles`
-in cycle order, including when a later cycle ends clean, advisory or with a
-protected-choice handoff. Return this beside the existing result payload and
-before the unchanged native terminal block. Do not change the advisory or
-protected-choice payloads or use a later report to overwrite an earlier entry.
+     Otherwise, review again if the budget allows. For a terminal
+     fix workflow outcome, emit the signal following its Step 5 precedence list.
 
 ## Budget
 
@@ -311,7 +292,7 @@ at that point is `null`; a list with no entries is `[]`.
 | `NO_DIFF` | Nothing to review | `scope` |
 | `EVIDENCE_FAILED` | A reviewer failed the evidence gate twice | `failed_passes` |
 | `QUALITY_FAILURES` | Quality commands still fail after the fix pass; nothing is committed and the fixer's edits stay in the working tree | `score`, `review_url`, `failed_commands` |
-| `BLOCKERS_REMAIN` | The fix cycle pushed, but findings remain `partial` or `work-item-required` and the budget allows no further review, or a finding has no disposition, an invalid orchestrated decline, or an unproven mutation check | `score`, `review_url`, `commit_shas`, `work_items` |
+| `BLOCKERS_REMAIN` | The fix cycle pushed, but findings remain `partial` or `work-item-required` and the budget allows no further review, or the fixer returned a finding with no disposition | `score`, `review_url`, `commit_shas`, `work_items` |
 | `PUSH_COMPLETE` | Fixes were committed and pushed, and the budget is exhausted before a `clean` review | `score`, `review_url`, `commit_shas`, `work_items` |
 | `MAX_REVIEWS_REACHED` | The third review is still not `clean` | `score`, `status`, `review_url`, `work_items` |
 | `ABORT` | An unrecoverable error | `reason`, `message`, `score`, `review_url` |

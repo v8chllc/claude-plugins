@@ -75,15 +75,7 @@ terminal signal.
   discard them before re-running.
 - **No files changed** — `git status --porcelain` is empty. Nothing is committed
   or pushed, so `PUSH_COMPLETE`, which reports pushed commits, never applies.
-  Use an empty SHA list and continue to Step 5 with the recorded dispositions.
-  Return `NO_CHANGE` when none remains unresolved.
-
-For a trusted `orchestrated_caller`, validate every logged decline against
-the exact posted finding and reviewed SHA. If it lacks a reproduction and its
-observed result, fails to disprove the finding, or is prohibited by the
-shared finding policy, keep the ID unresolved. Insufficient decline evidence
-does not invalidate the handoff identity. Distinguish these rows from validated
-declines in the commit's disposition evidence when a commit is made.
+  Return `NO_CHANGE` with an empty SHA list and let Step 5 route it.
 
 ## Step 3 — Commit
 
@@ -132,35 +124,7 @@ On success, capture the pushed commit SHAs.
 ## Step 5 — Return to the orchestrator
 
 Report the outcome, the pushed SHAs (or an empty list), and the work-item
-records.
-
-For a trusted `orchestrated_caller`, apply Step 2’s decline validation to every
-ordinary fix outcome, including when nothing was committed. Return the
-unresolved finding IDs from this cycle. Match the fix log's Dispositions and Mutation Checks to the
-numbered findings in the exact posted report. Reject unknown or duplicate
-disposition IDs, invalid dispositions, and missing or contradictory proof for
-an ID reported as mutation-unproven. A missing disposition leaves its finding
-unresolved. Include rejected declines, `partial`, `work-item-required`, and
-mutation-unproven findings, and any `fixed` finding whose repair did not land on the remote PR/MR
-head. Exclude findings with a validated `declined` disposition and findings
-whose verified repairs landed. Return the unique IDs in posted report order.
-For example, if F-1 is declined with reproduction and F-2 has an unconfirmed
-mutation check, the `MUTATION_UNPROVEN` outcome commits nothing and returns
-`["F-2"]`. A missing or mismatched report or fix-log identity, or invalid
-mutation evidence for the handoff, returns `ABORT` with
-`reason: command_failed` and the concrete gap.
-
-For each ordinary fix cycle that commits nothing under a trusted
-`orchestrated_caller`, also return the validated `declined` rows from the fix
-log as `{finding_id, reproduction}` pairs. Each reproduction must demonstrate
-why the finding is wrong at the reviewed SHA and meet the shared finding
-policy. Include an empty list if there are no declined rows. A declined row
-without sufficient evidence remains unresolved. A `work-item-required`
-disposition remains open until the caller records an authorized disposition.
-Return these facts before continuing to the next cycle. The log is scratch
-data and the posted review predates the dispositions.
-
-The orchestrator routes, in this order — the first match wins, so two
+records. The orchestrator routes, in this order — the first match wins, so two
 identical runs cannot end on different signals:
 
 1. The fix log leaves a current finding with no disposition, or the fixer
@@ -168,11 +132,8 @@ identical runs cannot end on different signals:
    whatever the budget allows.
 2. Outcome `QUALITY_FAILURES` — `QUALITY_FAILURES` with the failing commands.
 3. Budget remaining — start the next review cycle rather than ending the run.
-4. Budget exhausted with unresolved dispositions — `BLOCKERS_REMAIN`,
-   including standalone `partial` or `work-item-required` findings. Under a trusted
-   `orchestrated_caller`, use the validated unresolved IDs, including rejected
-   declines. For example, a reason-only decline for F-1 with no commit leaves
-   F-1 open and returns `BLOCKERS_REMAIN` at the budget edge.
+4. Budget exhausted, findings remain `partial` or `work-item-required` —
+   `BLOCKERS_REMAIN`.
 5. Budget exhausted, commits were pushed, no `clean` review — `PUSH_COMPLETE`.
 6. Budget exhausted, nothing was committed (outcome `NO_CHANGE`) —
    `MAX_REVIEWS_REACHED`. `PUSH_COMPLETE` reports pushed commits and never
