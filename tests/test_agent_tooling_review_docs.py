@@ -478,7 +478,7 @@ def test_agent_tooling_review_loop_contract_is_shared_and_bounded(
     for rule in [
         "up to three completed review cycles",
         "Minor findings alone never",
-        "every finding from every cycle",
+        "all findings outside the Noted list",
         "workflow's budget permits",
         "`declined` only when a reproduction shows the finding is wrong",
         "`orchestration-decision` marker",
@@ -539,7 +539,10 @@ def test_agent_tooling_review_loop_contract_acceptance(port: str) -> None:
         assert "orchestrated mode for exactly one recovered cycle" in text
     feature = (skills / "feature-orchestrate/SKILL.md").read_text()
     assert "pass is a clean review for freeze" in feature
-    assert "every finding from every cycle has a terminal disposition" in feature
+    assert (
+        "findings outside the Noted list across all cycles have terminal dispositions"
+        in feature
+    )
     capability = (skills / "agent-tooling-review/SKILL.md").read_text()
     readme = (skills / "agent-tooling-review/README.md").read_text()
     for workflow in (
