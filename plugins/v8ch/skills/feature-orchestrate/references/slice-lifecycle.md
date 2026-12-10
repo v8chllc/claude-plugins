@@ -23,7 +23,7 @@ The builder stops and reports to the manager when a condition below surfaces. Ea
 
 | Step | Conditions that surface here |
 | --- | --- |
-| 1. Orient | Unexpected changes overlap the planned edit and cannot be preserved. A governing document already conflicts with the working tree. |
+| 1. Orient | Unexpected changes overlap the planned edit and cannot be preserved. A governing document already conflicts with the working tree outside the builder-choice cases below. |
 | 2. Bound | The slice cannot be bounded without crossing into a module another slice owns. |
 | 3. Research | The work needs a runtime dependency the plan does not name. Verification would require credentials or provider configuration. |
 | 4. Implement | The change requires editing outside the scope stated at step 2. The only available implementation weakens a safety, privacy, authorization, or test boundary. An action in the profile's `prohibited_actions` or a `deploy_triggers` entry is required. |

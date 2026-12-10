@@ -76,7 +76,7 @@ A supplemental recheck supports a named row at the pull request's current head a
 
 ## Returned proof identity
 
-A full comment returns its own URL as `proof_comment_url`. A failed identity lookup, failed post, or no-post verifier returns no new proof identity. The orchestrator records the returned full comment URL.
+A full comment returns its own URL as `proof_comment_url` with `proof_disposition: posted`. For an explicit same-run correction with unchanged proof, return `proof_disposition: unchanged` and the existing validated `proof_comment_url` with the checked dispositions. A failed identity lookup, failed post, or untyped no-post return supplies no proof identity. The orchestrator records the returned full comment URL.
 
 The verifier writes the marker on every full verification comment, including a failing result. Fill `criteria` from all current-head rows. A `pending_sponsor` row uses its exact question.
 

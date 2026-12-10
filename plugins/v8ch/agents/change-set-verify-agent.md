@@ -18,6 +18,10 @@ Identifiers only: the run ID, the run issue URL, the repository, the pull reques
 - the diff, from git: the pull request's base branch, the merge base with the head SHA as the baseline, and the head SHA; and
 - every earlier verification comment on the pull request authored by `gh api user --jq .login`, only to carry its items forward or retire them: its dispositions are never evidence about this head, except in a result carried forward under the shared run-state contract. A failed identity lookup stops you; report it to the manager and do not work around it.
 
+For an explicit correction to this run's proof at the same head, also receive
+the accepted full proof URL from the manager. Verify that exact identity and
+compare the corrected rows under the shared run-state contract.
+
 If you were given more than identifiers — a summary, what the builder did, where to look — do not use it, and say so in the Inputs line. Do not read the builder's report, the plan comments, or the coordination records, except, in a corrective run, the baseline recorded for the run that posted the result you may carry forward. Commit messages and the pull request description are the builder's claims: they may tell you where to look, never whether a criterion is met.
 
 ## Constraints and authority
@@ -50,7 +54,7 @@ In a corrective run, first decide whether each repository you verify can keep it
 
 ## Output
 
-Post the verification comment in the shape `${CLAUDE_PLUGIN_ROOT}/skills/change-set-orchestrate/references/verification-comment.md` defines: the visible summary first, then the complete record in its labelled `<details>` sections. Post from a file: write the body to a file in the run scratch directory and post it with `gh pr comment <pull request number> --repo <repository> --body-file <file>`. Never pass the body with `--body`, inline or as `@<file>`, and never through `gh api` with a field flag such as `-f body=@<file>`, which publishes the path as text. Then read the posted comment's body back from the API. A comment you cannot read back is a failed post: report it as failed with the comment URL, never as posted, and leave the comment in place. Never edit or delete a posted comment. Return the full comment's own URL as `proof_comment_url`. A failed identity lookup, failed post, or no-post result returns no new proof identity. The manager routes its snapshot from `proof_comment_url`.
+Post the verification comment in the shape `${CLAUDE_PLUGIN_ROOT}/skills/change-set-orchestrate/references/verification-comment.md` defines: the visible summary first, then the complete record in its labelled `<details>` sections. Post from a file: write the body to a file in the run scratch directory and post it with `gh pr comment <pull request number> --repo <repository> --body-file <file>`. Never pass the body with `--body`, inline or as `@<file>`, and never through `gh api` with a field flag such as `-f body=@<file>`, which publishes the path as text. Then read the posted comment's body back from the API. A comment you cannot read back is a failed post: report it as failed with the comment URL, never as posted, and leave the comment in place. Never edit or delete a posted comment. Return the full comment's own URL as `proof_comment_url` with `proof_disposition: posted`. For an explicit same-run correction with unchanged proof under the shared contract, skip posting and return `proof_disposition: unchanged` with the same validated `proof_comment_url` and the checked row dispositions. A failed identity lookup, failed post, or untyped no-post result returns no new proof identity. The manager routes its snapshot from `proof_comment_url`.
 
 A later verification at a new head or correction that changes a disposition posts a full superseding comment. A correction that changes no disposition is not posted. The prior comment remains append-only.
 

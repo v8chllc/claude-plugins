@@ -206,7 +206,11 @@ def _structural_markdown_lines(report_text: str) -> Iterable[str]:
 
 
 def advisory_open_findings(
-    report_text: str, *, score: int, status: str
+    report_text: str,
+    *,
+    score: int,
+    status: str,
+    builder_choice_handoff: bool = False,
 ) -> list[dict[str, str]] | None:
     """Return the ordered advisory handoff, or None when the fix loop applies.
 
@@ -223,7 +227,10 @@ def advisory_open_findings(
         for line in _structural_markdown_lines(report_text)
     ):
         raise ContractError("A new report cannot contain a Latent Findings section.")
-    if score < CLEAN_MIN_SCORE or status != STATUS_PASSING:
+    if builder_choice_handoff:
+        if status == STATUS_CLEAN:
+            raise ContractError("A clean review cannot hand back builder choices.")
+    elif score < CLEAN_MIN_SCORE or status != STATUS_PASSING:
         return None
 
     sections: dict[str, list[str]] = {
@@ -241,8 +248,14 @@ def advisory_open_findings(
             if match:
                 identifier = match.group(1)
                 sections[current_section].append(identifier)
-                if current_section != "Must Fix":
+                if builder_choice_handoff or current_section != "Must Fix":
                     ordered.append({"id": identifier, "section": current_section})
+    if builder_choice_handoff:
+        if not ordered or len({finding["id"] for finding in ordered}) != len(ordered):
+            raise ContractError(
+                "A builder choice handoff needs unique numbered findings."
+            )
+        return ordered
     if sections["Must Fix"] or not sections["Should Fix"]:
         return None
     return ordered
@@ -255,11 +268,15 @@ def advisory_cli(argv: list[str] | None = None) -> int:
     parser.add_argument("--report-file", required=True)
     parser.add_argument("--score", type=int, required=True)
     parser.add_argument("--status", choices=STATUSES, required=True)
+    parser.add_argument("--builder-choice-handoff", action="store_true")
     args = parser.parse_args(argv)
     try:
         report_text = Path(args.report_file).read_text(encoding="utf-8")
         findings = advisory_open_findings(
-            report_text, score=args.score, status=args.status
+            report_text,
+            score=args.score,
+            status=args.status,
+            builder_choice_handoff=args.builder_choice_handoff,
         )
     except (OSError, ContractError) as error:
         print(f"Error: {error}", file=sys.stderr)
