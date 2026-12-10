@@ -20,7 +20,7 @@ The safety list of `${CLAUDE_PLUGIN_ROOT}/skills/change-set-orchestrate/SKILL.md
 
 - One sponsor-created Ready Spike item in the resolved `coordination_repository`. Its `## Scope` names the complete participating repository set. It has no repository sub-issues regardless of `tracking`; every `work_item` is `null`.
 - `git` and authenticated `gh`, the two bundled role agents, and writable clean checkouts, with no particular starting branch required. Never continue an earlier spike branch. No review capability is required.
-- Resolve each profile field from repository steering, then the workspace matching named child block, then its default child block, then `${CLAUDE_PLUGIN_ROOT}/workflows/contracts/repository-profile.md`. Record every source and each full baseline SHA. Duplicate matching child blocks or conflicting coordination repositories block the run.
+- Resolve each profile field from repository steering, then the workspace matching named child block, then its default child block, then `${CLAUDE_PLUGIN_ROOT}/workflows/contracts/repository-profile.md`. Record each resolved profile and full baseline SHA. Duplicate matching child blocks or conflicting coordination repositories block the run.
 
 ## Authority and authorship
 
@@ -32,7 +32,7 @@ The manager authors neither findings nor check results. The retained explorer is
 
 Use `${CLAUDE_PLUGIN_ROOT}/workflows/contracts/run-state.md`, with `${CLAUDE_SKILL_DIR}/references/spike-run-state.md` overriding delivery-only fields and procedures for this workflow. Workflow `spike-orchestrate`, run ID prefix `spike`, heading word `Spike`; phases in order: `readiness`, `resolve`, `explore`, `findings`, `check`, `retrospective`. The check result is `${CLAUDE_SKILL_DIR}/references/findings-check.md`.
 
-Append a complete coordination record at every phase change and whenever findings or check identities change. Persist relays under the shared run-state rules. A supervised ending turn includes the block in `${CLAUDE_PLUGIN_ROOT}/workflows/contracts/status-block.md`, with its terminal ordering; review budgets and additional-review identities do not apply to spikes. A phase change never ends a turn. Only a sponsor question or terminal signal does. Publish a sponsor question on the run issue and read it back before ending; do not use an interactive question tool. When applying an answer to the manager's question, first append and read back the shared `orchestration-decision` marker, then record its URL.
+Append a complete coordination record at every phase change and whenever findings or check identities change. Persist relays under the shared run-state rules. A supervised ending turn includes the block in `${CLAUDE_PLUGIN_ROOT}/workflows/contracts/status-block.md`, with its terminal ordering; review budgets do not apply to spikes. A phase change never ends a turn. Only a sponsor question or terminal signal does. Publish a sponsor question on the run issue and read it back before ending; do not use an interactive question tool. When applying an answer to the manager's question, first append and read back the shared `orchestration-decision` marker, then record its URL.
 
 ## Preflight
 

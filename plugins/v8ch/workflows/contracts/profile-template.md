@@ -143,7 +143,7 @@ For `example/widgets` and unnamed `example/tools`, neither repository states its
 | `data_sensitivity` | none | default child block | none | default child block |
 | `synchronized_with` | none | default child block | none | default child block |
 
-If `example/widgets` states `review_capability: consensus-review` in its own profile, that value wins over the named block's `agent-tooling-review`. Resolution remains repository profile, named child block, default child block, field default. Record the tier for each inherited field in the coordination record's resolved-profile prose, keeping the existing `profile_inherited` and `profile_defaults` lists.
+If `example/widgets` states `review_capability: consensus-review` in its own profile, that value wins over the named block's `agent-tooling-review`. Resolution remains repository profile, named child block, default child block, field default.
 
 ## What a missing profile costs
 

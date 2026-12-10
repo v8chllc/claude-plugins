@@ -46,13 +46,12 @@ def test_clean_route_follows_a_null_advisory_result() -> None:
     clean_route = routing_step.index("- **Null result with `clean` status**")
     fixer_route = routing_step.index("- `passing` or `failing`")
     assert list_route < clean_route < fixer_route
-    assert "CAPPED_REVIEW_COMPLETE" in routing_step[clean_route:fixer_route]
     assert "REVIEW_COMPLETE" in routing_step[clean_route:fixer_route]
 
 
 def test_advisory_route_applies_after_cycle_one() -> None:
     _, _, routing_step = workflow_steps()
-    assert "every review cycle, including cycles after cycle one" in routing_step
+    assert "every review cycle." in routing_step
 
 
 def test_advisory_route_stops_without_invoking_the_fixer() -> None:

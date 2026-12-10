@@ -16,25 +16,12 @@ new structured row identifier.
 
 ## Coverage check
 
-For each check-decided criterion the spec marks new or changed, compare the mapped test cases and any old tests the spec names as superseded on baseline and frozen code:
-
-For each criterion, report the four coverage kinds below with their dispositions and evidence in the visible result comment. Show its human-readable source issue `owner/repo#n` beside `AC-n` on every visible coverage row, including skipped rows. Include itemized test-case locators when several cases contribute to a row. A skipped row still states its reason. A repair or sponsor override names the affected criterion or coverage row and its source issue in prose and cites its current result comment; no structured coverage-row IDs are used.
+For each check-decided criterion the spec marks new or changed, report both coverage kinds below with their dispositions and evidence in the visible result comment. Show its human-readable source issue `owner/repo#n` beside `AC-n` on every visible coverage row, including skipped rows. Include itemized test-case locators when several cases contribute to a row. A skipped row still states its reason. A repair names the affected criterion or coverage row and its source issue in prose and cites its triggering result comment. A sponsor override names those rows and their dispositions under the head binding in `workflows/contracts/run-state.md`. Neither uses structured coverage-row IDs.
 
 | Kind | Run | Required result | Otherwise |
 | --- | --- | --- | --- |
 | `frozen-tests` | New or modified tests on frozen code | pass | `fail` |
 | `old-code-tests` | Every new or modified test case mapped to the criterion, on old code | fails | `gap` |
-| `superseded-frozen` | Old tests the spec names as superseded, on frozen code | at least one fails | `gap` |
-| `superseded-old` | Those old tests on old code | pass | `not_verified` |
-
-A superseded test is an existing test that the change deletes, or whose assertion
-becomes false for its existing input. An existing test the change edits so that it still
-holds for its existing input is a modified test, not a superseded one. A modified test's
-counterpart is the test with the same file path and the same test name at the frozen
-head; a renamed or moved test has no counterpart. When every old test the spec names as
-superseded for a criterion has a counterpart with a case that fails on old code in that
-criterion's `old-code-tests` row, `superseded-frozen` is `skipped` with the reason
-`modified counterpart fails on old code`. Otherwise the row applies as the table states.
 
 A legacy guard case is a case of a modified test whose input is the input the test's
 baseline version reads, unchanged at the frozen head. Legacy guard cases are not mapped
@@ -50,8 +37,8 @@ once the behavior it guards is broken in a scratch worktree. It still runs in
 and the failing mutation. When no other mapped test case or command for the criterion
 fails on old code, `old-code-tests` is a `gap`.
 
-When a new or modified test suite cannot load on old code only because it imports modules the change adds, each of its mapped test cases counts as failing on old code; any other load failure on old code leaves the second row `not_verified`. A retained, unmodified old test is outside the second row. A purely new test has no old version; a purely additive criterion names no old test, so the last two rows are skipped. A deleted test is an old test without a new counterpart: its old version should fail on frozen code or deletion removed unchanged coverage (`gap`). If a run cannot happen, such as a journey on old code, mark that row `not_verified`. Report each applicable row and locator, including skips with their reason.
+When a new or modified test suite cannot load on old code only because it imports modules the change adds, each of its mapped test cases counts as failing on old code; any other load failure on old code leaves the second row `not_verified`. A retained, unmodified old test is outside the second row. If a run cannot happen, such as a journey on old code, mark that row `not_verified`. Report each applicable row and locator, including skips with their reason.
 
 ## Outcome and repair
 
-`pass` requires every check-decided criterion `pass`, every sponsor row `pending_sponsor`, and every guard held. A later sponsor override does not change the verifier outcome. Exclude `pending_sponsor` rows from the overall outcome. Any `gap`, `not_verified`, `fail`, or broken guard yields overall `fail`; name each gap and suggest a test. Return an unrun or broken check to the verifier, without consuming review budget. A product defect returns to the retained builder and review. For a `gap` or coverage-row `not_verified`, automatically dispatch exactly one test-only fix round to the retained builder, without a sponsor checkpoint or review-budget charge. Compare the new head with the last clean reviewed head and require only tests addressing those rows in the delta. Freeze the new head and re-verify every affected criterion, including any paired sponsor row, without a separate review; the result comment identifies both the reviewed product head and the re-verified test-only head. A surviving gap, a coverage row a test cannot close, or a criterion-row `not_verified` keeps every pull request draft until an `orchestration-decision` marker records and is read back for a sponsor exception: amend the criterion, override with a reason, or stop. An override identifies the exact rows, their dispositions, current heads, and reason; the manager records it before merge-ready. Other test-only changes, documentation changes, and product-code changes return through the current-head review gate and a new freeze before verification. A documentation change re-verifies affected criteria and their paired sponsor rows after review; product-code changes receive the full applicable verification. Every new verification posts a new result. For an explicit same-run correction, unchanged proof at the same frozen map is returned with `proof_disposition: unchanged` and its validated original URLs. The existing dispositions remain current. Comments are never edited.
+`pass` requires every check-decided criterion `pass`, every sponsor row `pending_sponsor`, and every guard held. A later sponsor override does not change the verifier outcome. Exclude `pending_sponsor` rows from the overall outcome. Any `gap`, `not_verified`, `fail`, or broken guard yields overall `fail`; name each gap and suggest a test. Return an unrun or broken check to the verifier, without consuming review budget. A product defect returns to the retained builder and review. A `gap` or `not_verified` criterion or coverage row keeps every pull request draft until an `orchestration-decision` marker records and is read back for a sponsor exception: amend the criterion, override with a reason, or stop. An override identifies the exact rows and dispositions, heads, and reason. The manager records it before merge-ready. Any changed head returns through the current-head review gate and a new freeze before verification. A documentation change re-verifies affected criteria and their paired sponsor rows after review; product-code changes receive the full applicable verification. A new verification posts a full result. For an explicit same-run correction with unchanged heads, outcome, row identities, dispositions, sponsor questions, and guard outcomes, reuse the exact existing full results under the shared unchanged-proof rule. Comments are never edited.

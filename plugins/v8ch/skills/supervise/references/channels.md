@@ -6,8 +6,8 @@ They update at different moments, and reading one alone produces false conclusio
 ## What each carries
 
 **The coordination record** — the latest marker comment on the run issue for the
-current `run_id`, holding phase, per-repository issue, baseline, branch, profile
-sources, pull requests, plan link, budgets, and deferred scope. The manager
+current `run_id`, holding phase, per-repository issue, baseline, branch, resolved
+profile, pull requests, plan link, budgets, and deferred scope. The manager
 appends a complete marker inside a turn, at every phase change and whenever a
 pull request opens, so it is the only channel that moves between turn
 boundaries. It is the primary channel, and the one a resuming manager reads.

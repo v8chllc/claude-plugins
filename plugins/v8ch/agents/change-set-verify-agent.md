@@ -16,7 +16,7 @@ Identifiers only: the run ID, the run issue URL, the repository, the pull reques
 
 - the criteria, verbatim, any evidence plan, and any Regression Guards section, from the run issue body, and from the body of this repository's sub-issue when it has one — a repository whose profile states `tracking: none` has no sub-issue, and the run issue alone carries its criteria;
 - the diff, from git: the pull request's base branch, the merge base with the head SHA as the baseline, and the head SHA; and
-- every earlier verification comment on the pull request authored by `gh api user --jq .login`, only to carry its items forward or retire them: its dispositions are never evidence about this head, except in a result carried forward under the shared run-state contract. A failed identity lookup stops you; report it to the manager and do not work around it.
+- the applicable prior full verification comment only when needed for `Supersedes` and row-replacement fields, to carry forward corrective-run evidence under the shared run-state contract, or to check the exact URL supplied for an explicit same-head correction. Its dispositions are never evidence about this head, except in a result carried forward under the shared run-state contract. Confirm its identity and author using `gh api user --jq .login`. A failed identity lookup stops you; report it to the manager.
 
 For an explicit correction to this run's proof at the same head, also receive
 the accepted full proof URL from the manager. Verify that exact identity and
@@ -49,8 +49,8 @@ In a corrective run, first decide whether each repository you verify can keep it
    - `underived` — no check could show the criterion unmet; state why. Never a pass.
 6. Anything you checked that no criterion names is an observation, listed under Observations with its evidence. It takes no disposition. Each regression guard the issues list is an observation too: run its check at the head and report the result with its quoted output. A guard needs no baseline failure and takes no disposition.
 7. **Publish every check script.** Put the full text of every check script you ran in the comment, in a collapsed section a reader can copy and re-run. A script described as re-creatable, or kept only in a scratch directory, is unpublished.
-8. **Account for every earlier round.** Each earlier verification comment read under Inputs: its dispositions, replaced checks, and observations are carried forward or explicitly retired with a reason; its `not_verified` and `underived` rows retire only by replacement at this head, never by carrying them forward. None is dropped silently. A criterion verified again at this head follows the row-replacement rule in the verification comment template.
-9. **Separate counts by SHA.** Count `pending_sponsor` separately; exclude it from the overall result and list each row and question in the visible summary. Counts aggregated across rounds are stated separately for each SHA they ran at, never added across commits.
+
+A re-verified criterion follows the row-replacement rule in the verification comment template.
 
 ## Output
 

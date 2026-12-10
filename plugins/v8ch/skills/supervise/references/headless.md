@@ -199,20 +199,6 @@ and locate the status block and any terminal signal according to
 `workflows/contracts/status-block.md` terminal-turn ordering; do not require the status
 block to end a terminal result.
 
-## Additional-review authorization URL handoff
-
-The supervisor never sends this URL by writing it into the shared checkout or
-by using a raw process resume. Those mechanisms authenticate the resumed
-manager session, but they do not prove that the supervisor anchored at kickoff
-supplied the URL; another process with checkout access could reproduce them.
-
-Deliver the exact URL through authenticated parent-agent messaging when that
-channel is available. Otherwise give it to the sponsor and use the complete
-Sponsor relay procedure above after the sponsor approves the relay. The relay's
-approval source is the attribution evidence. Never treat the posted comment,
-the GitHub account that posted it, `$RUN`, or the operation lock as proof of the
-supervisor's identity.
-
 ## Confirmed interrupt and stop
 
 Confirm the interrupt at its source under `references/interrupt-rules.md`.
