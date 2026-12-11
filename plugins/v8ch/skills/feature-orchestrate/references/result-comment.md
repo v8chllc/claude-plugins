@@ -24,7 +24,7 @@ The fresh verifier posts one result comment per affected pull request after runn
 **Quality commands:** <each command — baseline and head evidence locator — quality result>
 **Pre-existing failures:** <command, error and file for each remaining baseline failure, or none>
 **Not verified:** <each undecidable row, its reason and what the verifier tried, or none>
-**Failures and reproductions:** <AC-n or guard — reproduction, or none>
+**Failures and evidence:** <AC-n or guard — reproduction or missing sponsor prerequisite with attempted checks and evidence, or none>
 
 <details><summary>Command evidence</summary>
 

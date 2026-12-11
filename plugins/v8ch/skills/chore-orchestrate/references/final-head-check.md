@@ -1,6 +1,6 @@
 # Chore check agent final-head check
 
-At each pull request's current head, check out that commit under the Sandbox section of `workflows/contracts/run-state.md`. Record its full SHA and check that `git status --porcelain` is empty before and after running checks. Run one concrete deciding command per acceptance criterion. Check each Regression Guard with its supplied command or an independent check or inspection. Run every resolved profile quality command at this run's recorded baseline SHA and the final head under the Baseline quality gate in `workflows/contracts/run-state.md`. Quote enough actual output to support the result; record a command that could not run as `not_verified`, never as a pass. If any criterion cannot be decided this way, stop `NOT_APPLICABLE` with `abandoned_mid_run` and name `change-set-orchestrate`.
+At each pull request's current head, check out that commit under the Sandbox section of `workflows/contracts/run-state.md`. Record its full SHA and check that `git status --porcelain` is empty before and after running checks. Run one concrete deciding command per acceptance criterion. Check each Regression Guard with its supplied command or an independent check or inspection. Run every resolved profile quality command at this run's recorded baseline SHA and the final head under the Baseline quality gate in `workflows/contracts/run-state.md`. Quote enough actual output to support each result. Mark an unavailable criterion or guard command `not_verified`. If any criterion cannot be decided this way, stop `NOT_APPLICABLE` with `abandoned_mid_run` and name `change-set-orchestrate`. Record a baseline quality command that cannot complete, or a head quality command that cannot complete after its required retry, as a failed quality row with its command, phase and diagnostic.
 
 Post one full comment per pull request from a body file with `--body-file` and read it back. A changed head invalidates the table, including a documentation-only head. Do not take the PR out of draft until all rows pass and review and required gates cover the same SHA.
 
@@ -24,9 +24,9 @@ Post one full comment per pull request from a body file with `--body-file` and r
 
 **AC-1:** <command, exit status and inspected output in one fence>
 
-**Guard: <name>:** <command, exit status and inspected output in one fence>
+**Guard: <name>:** <check or inspection and evidence, including command and exit status when used>
 
-**Quality: <name>:** <command, exit status and inspected output in one fence>
+**Quality: <name>:** <command, phase, exit status when available and inspected output or diagnostic in one fence>
 
 </details>
 ```
