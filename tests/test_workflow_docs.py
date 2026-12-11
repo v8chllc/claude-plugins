@@ -1776,11 +1776,14 @@ def test_r4_full_comment_keeps_its_linked_recheck_option(comment: Path) -> None:
     and a labelled evidence section for a recheck at its assessed head."""
     visible, collapsed = split_template(comment, "### Change Set verification — run")
     assert (
-        "**Supports:** <when this full comment carries a recheck: this comment, row <k>"
-        in visible
+        "**Supports:** <when this full comment carries a criterion recheck: "
+        "this comment, row <k>" in visible
     )
     assert "- **Result:** <when this comment carries a recheck" in visible
-    assert "<summary>Recheck evidence — row <k>" in collapsed
+    assert (
+        "<summary>Recheck evidence — row <k>, observation <n>, or quality command <n>"
+        in collapsed
+    )
     assert "**Ran at:** `<sha>`" in collapsed
     assert "never posted as a standalone comment" in read(comment)
 
@@ -2996,7 +2999,7 @@ def test_corrective_run_preserves_change_set_routing_and_comment_rules(
         "`Full output` or `Excerpt`",
         "`[… <n> lines omitted]`",
         "A correction with unchanged proof under the shared run-state "
-        "rule is not posted",
+        "rule, including unchanged guard and quality outcomes, is not posted",
     ):
         assert rule in comment
 
@@ -3165,10 +3168,11 @@ def test_i5_change_set_verification_reference_is_complete(port: str) -> None:
     ) in reference
     assert reference.count("<!-- orchestration-result") == 1
     assert "**Supersedes:**" in reference
-    assert "a verification at a new head, posts a full superseding comment" in reference
+    assert "A verification at a new head or a correction" in reference
     assert (
         "A correction with unchanged proof under the shared run-state "
-        "rule is not posted" in reference
+        "rule, including unchanged guard and quality outcomes, is not posted"
+        in reference
     )
 
 
@@ -4055,6 +4059,20 @@ def test_same_run_proof_corrections_distinguish_unchanged_proof_from_failed_post
     assert "supplies those exact URLs" in state
     assert "reads the same URLs back again" in state
     assert "an unspecified no-post return remains `BLOCKED`" in state
+    proof_rule = state.split("## Verification comment", 1)[1].split("##", 1)[0]
+    assert (
+        "same-run correction at the same head or frozen map that changes only a "
+        "Regression Guard or profile quality command outcome"
+    ) in proof_rule
+    assert (
+        "a Regression Guard outcome, or a profile quality command outcome "
+        "requires a full proof with `proof_disposition: posted`"
+    ) in proof_rule
+    assert (
+        "A correction with unchanged dispositions and reasons is not posted"
+        not in state
+    )
+    assert "any guard and quality outcomes" in proof_rule
     for workflow in ("change-set", "feature"):
         root = WORKSPACE_ROOT / "skills" / f"{workflow}-orchestrate"
         verification = workflow_step(root / "SKILL.md", "Verify")
@@ -4065,6 +4083,23 @@ def test_same_run_proof_corrections_distinguish_unchanged_proof_from_failed_post
         verifier = read(WORKSPACE_ROOT / "agents" / f"{workflow}-verify-agent.md")
         assert "`proof_disposition: unchanged`" in verifier
         assert "`proof_disposition: posted`" in verifier
+
+
+@pytest.mark.parametrize(
+    "path",
+    (
+        "agents/change-set-verify-agent.md",
+        "agents/feature-verify-agent.md",
+        "skills/change-set-orchestrate/references/verification-comment.md",
+        "skills/feature-orchestrate/references/result-comment.md",
+        "skills/feature-orchestrate/references/verification.md",
+    ),
+)
+def test_verifier_guidance_posts_guard_and_quality_only_corrections(path: str) -> None:
+    document = " ".join(read(WORKSPACE_ROOT / path).split())
+    assert "changes a Regression Guard or profile quality command outcome" in document
+    assert "posts a full superseding comment" in document
+    assert "guard and quality outcomes" in document
 
 
 def test_feature_orient_distinguishes_builder_choices_from_other_conflicts() -> None:
