@@ -6,6 +6,16 @@ These standards apply to the Claude Plugins repository. They define structural
 boundaries for plugin skills, helper scripts, templates, and agent-owned
 workflow interpretation.
 
+## Plugin Paths
+
+Use `${CLAUDE_PLUGIN_ROOT}` in plugin skill, command, and agent Markdown bodies,
+in plugin skill `allowed-tools` Bash rules, and in documented configuration
+fields such as hook commands and arguments. Use `${CLAUDE_SKILL_DIR}` in skill
+Markdown bodies and `allowed-tools` Bash rules. In reference, template, and
+contract files opened with `Read`, use paths relative to the plugin root.
+See the [plugin manifest reference](https://code.claude.com/docs/en/plugins/manifest-reference#where-each-variable-resolves)
+and [skill string substitutions](https://code.claude.com/docs/en/skills#available-string-substitutions).
+
 ## Helper Script Boundaries
 
 - Keep helper scripts focused on deterministic infrastructure work: source data,
