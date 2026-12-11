@@ -239,8 +239,12 @@ prompt. Agents do not receive skill variables.
      context. Emit `REVIEW_COMPLETE_WITH_FINDINGS` with the unchanged native
      shape, the ordered open findings, and the posted score, status, URL and
      reviewed SHA. Stop before another cycle.
-     Otherwise, review again if the budget allows. For a terminal
-     fix workflow outcome, emit the signal following its Step 5 precedence list.
+     Then apply the first matching route in the fix workflow's Step 5.
+     If a finding has no disposition or the fixer returned `MUTATION_UNPROVEN`,
+     emit `BLOCKERS_REMAIN` and stop. If the outcome is `QUALITY_FAILURES`,
+     emit `QUALITY_FAILURES` with the failing commands and stop. Otherwise,
+     review again if the budget allows. If the budget is exhausted, emit the
+     first matching signal in the rest of Step 5's precedence list.
 
 For an orchestrated caller, preserve the latest pushed fix's `quality_result` across later cycles. Return it separately before the unchanged native terminal signal. It contains `head_sha` for that pushed head and `pre_existing_failures` from that fix's validated head. Omit it when this invocation pushed no fix.
 
@@ -308,7 +312,7 @@ at that point is `null`; a list with no entries is `[]`.
 | `NO_DIFF` | Nothing to review | `scope` |
 | `EVIDENCE_FAILED` | A reviewer failed the evidence gate twice | `failed_passes` |
 | `QUALITY_FAILURES` | An unresolved standalone quality command fails or an orchestrated run has a new quality failure after correction. The fixer's edits stay uncommitted | `score`, `review_url`, `failed_commands` |
-| `BLOCKERS_REMAIN` | The fix cycle pushed, but findings remain `partial` or `work-item-required` and the budget allows no further review, or the fixer returned a finding with no disposition | `score`, `review_url`, `commit_shas`, `work_items` |
+| `BLOCKERS_REMAIN` | The fixer returned `MUTATION_UNPROVEN`, a finding has no disposition, or the budget is exhausted and findings remain `partial` or `work-item-required` | `score`, `review_url`, `commit_shas`, `work_items` |
 | `PUSH_COMPLETE` | Fixes were committed and pushed, and the budget is exhausted before a `clean` review | `score`, `review_url`, `commit_shas`, `work_items` |
 | `MAX_REVIEWS_REACHED` | The third review is still not `clean` | `score`, `status`, `review_url`, `work_items` |
 | `ABORT` | An unrecoverable error | `reason`, `message`, `score`, `review_url` |
