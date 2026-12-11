@@ -2635,6 +2635,12 @@ def test_chore_check_agent_owns_final_head_proof(port: str) -> None:
     assert "manager posts no evidence" in manager
     assert "| AC-1 |" in check
 
+    for artifact in (contract, check):
+        assert "unavailable criterion or guard command `not_verified`" in artifact
+        assert "failed quality row" in artifact
+    assert "command, phase and diagnostic" in check
+    assert "manager's `QUALITY_FAILURES` route" in contract
+
 
 @pytest.mark.parametrize("port", (".",))
 def test_all_workflows_resolve_required_issue_sections(port: str) -> None:
@@ -2715,10 +2721,8 @@ def test_feature_verification_requires_sponsor_pair_evidence(
         for paragraph in verification.split("\n\n")
         if paragraph.startswith("For each sponsor-judged `AC-n`")
     )
-    assert (
-        "When the pair or required reachability fails, the sponsor row is "
-        "`not_verified`, citing its paired criterion or unreachable state"
-    ) in sponsor
+    assert "the sponsor row is `fail`" in sponsor
+    assert "missing prerequisite, attempted checks and evidence" in sponsor
 
 
 @pytest.mark.parametrize("port", (".",))
@@ -3045,17 +3049,24 @@ def test_verification_keeps_sponsor_prerequisites_and_reduced_dispositions(
         "only when the paired criterion is `pass` and the judged state is reachable"
         in base
     )
-    assert (
-        "Otherwise give the sponsor row `not_verified`" in base
-        and "cite the paired criterion" in base
-    )
+    prerequisite = base.split("### Sponsor prerequisite failure", 1)[1]
+    prerequisite = " ".join(prerequisite.split())
+    assert "resolves any check or setup problem and retries" in prerequisite
+    assert "give the sponsor row `fail`" in prerequisite
+    assert "missing prerequisite, attempted checks and evidence" in prerequisite
+    assert "stop `VERIFICATION_FAILED`" in prerequisite
+    for artifact in (change_result, feature_result, change_agent, feature_verify):
+        assert (
+            "missing prerequisite" in artifact
+            or "missing sponsor prerequisite" in artifact
+        )
     assert (
         "whenever a paired criterion is re-verified, re-verify its sponsor-judged row"
         in base
     )
-    assert "the sponsor row is `not_verified`" in feature_verify
+    assert "the sponsor row is `fail`" in feature_verify
     assert "Re-verify the sponsor row whenever its pair is re-verified" in change_agent
-    assert "re-verify it whenever its pair is re-verified" in feature_verify
+    assert "Re-verify it whenever its pair is re-verified" in feature_verify
     assert (
         "Re-verify this row whenever its paired criterion is re-verified"
         in change_result
@@ -3967,7 +3978,7 @@ def test_device_checked_sponsor_criteria_keep_pair_and_environment_evidence() ->
     assert "verify only its paired criterion" in device
     assert "exact sponsor question" in device
     assert "checked on: <environment>" in device
-    assert "does not pass leaves the sponsor row `not_verified`" in device
+    assert "follow the sponsor prerequisite failure rule" in device
     assert "requires no verifier reachability check" in device
     for workflow in ("feature-orchestrate", "change-set-orchestrate"):
         manager = WORKSPACE_ROOT / "skills" / workflow / "SKILL.md"

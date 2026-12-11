@@ -121,7 +121,10 @@ line in the same file matches, while a different diagnostic in that file is new.
 Report both the persistent new failures and the remaining pre-existing
 failures at the tested head. A failed head command that still cannot complete
 after documented setup and the retry is a quality failure, since a completed
-check is needed for the comparison.
+check is needed for the comparison. An incomplete baseline or head quality
+command produces a failed quality row in final proof. Report the exact
+command, which checkout was affected, and the inspected diagnostics. Route
+that result to `QUALITY_FAILURES`.
 
 The manager prepares the recorded list for the retained builder and gives it to
 the orchestrated consensus-review wrapper as a separate input. The wrapper

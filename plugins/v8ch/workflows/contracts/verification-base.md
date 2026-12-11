@@ -6,19 +6,20 @@
 
 A feature or change-set criterion may end with `— sponsor judgement: <question>`. The question must be nonempty, and the issue must name a separate, check-decided `AC-n` criterion paired with it. Readiness rejects either omission. The full form for a check the sponsor performs in a named environment is `— sponsor judgement: <question> — paired with AC-<n> — checked on: <environment>`. Use `— checked on: <environment>` only on a sponsor-judged criterion, with nonempty text naming the environment. Chore does not accept this form: every chore criterion remains command-decided. A criterion without this form follows the ordinary verification rules below.
 
-For a sponsor-judged criterion carrying `— checked on:`, verify only its paired criterion. If the pair passes, record `pending_sponsor` with the exact sponsor question, the pair and its evidence, and `checked on: <environment>`. A pair that does not pass leaves the sponsor row `not_verified` with reason `check could not run here` and evidence about the pair. This form requires no verifier reachability check.
+For a sponsor-judged criterion carrying `— checked on:`, verify only its paired criterion. If the pair passes, record `pending_sponsor` with the exact sponsor question, the pair and its evidence, and `checked on: <environment>`. If the pair does not pass, follow the sponsor prerequisite failure rule below. This form requires no verifier reachability check.
 
-For any other sponsor-judged criterion, verify that its paired criterion passes and that the state the sponsor must judge is reachable at the checked full head. Record the operation or journey steps that reproduce that state at that head, the paired criterion identifier and evidence locator, and the exact question. Give the sponsor-judged row `pending_sponsor`, never a verifier's `pass`, only when the paired criterion is `pass` and the judged state is reachable. Otherwise give the sponsor row `not_verified`, record `check could not run here` and cite the paired criterion's disposition and evidence or the unreachable state, and state what would make judgement possible. A pending row is excluded from the workflow's overall verification result and does not stop the run from reaching merge-ready. The sponsor judges it during pre-merge review at the merge-ready head. A failed judgement is fixed by a corrective run continuing the open pull request. The verdict is not a regression test; the paired criterion is the lasting guard. For either sponsor-judged form, whenever a paired criterion is re-verified, re-verify its sponsor-judged row at the same head; never carry forward an earlier `pending_sponsor` disposition without its pair.
+For any other sponsor-judged criterion, verify that its paired criterion passes and that the state the sponsor must judge is reachable at the checked full head. Record the operation or journey steps that reproduce that state at that head, the paired criterion identifier and evidence locator, and the exact question. Give the sponsor-judged row `pending_sponsor`, never a verifier's `pass`, only when the paired criterion is `pass` and the judged state is reachable. If the pair does not pass or reachability is unavailable, follow the sponsor prerequisite failure rule below. A pending row is excluded from the workflow's overall verification result and does not stop the run from reaching merge-ready. The sponsor judges it during pre-merge review at the merge-ready head. A failed judgement is fixed by a corrective run continuing the open pull request. The verdict is not a regression test; the paired criterion is the lasting guard. For either sponsor-judged form, whenever a paired criterion is re-verified, re-verify its sponsor-judged row at the same head; never carry forward an earlier `pending_sponsor` disposition without its pair.
 
 ### Sponsor prerequisite failure
 
 The advisory treatment of check-decided rows does not waive a sponsor row's
 passing pair or required reachability. If either prerequisite is missing,
 the verifier first resolves any check or setup problem and retries the
-affected check. A reproduced product defect follows the workflow's existing
-verification repair route. If the prerequisite is still missing without a
-product defect to repair, stop `VERIFICATION_FAILED`, naming the sponsor row,
-its missing prerequisite and what was tried. A missing sponsor prerequisite
+affected check. If the prerequisite is still missing, give the sponsor row
+`fail` and cite the missing prerequisite, attempted checks and evidence.
+A reproduced product defect follows the workflow's existing verification
+repair route. If there is no product defect to repair, stop
+`VERIFICATION_FAILED`, naming the sponsor row and missing prerequisite. A missing sponsor prerequisite
 does not create an in-run sponsor checkpoint.
 
 Read each current issue criterion by its `AC-n` identifier. Run the applicable check at the current full head SHA, unless its row is carried forward under the run-state contract's Corrective run section, inspect its output, and give the criterion a locator to that check and output. A visible-user criterion needs a rendering test or journey step. A check that can skip must show that its query actually ran. When in doubt whether a test would catch a regression, break the behavior in a scratch worktree and see whether the check fails.

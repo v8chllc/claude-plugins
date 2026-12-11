@@ -16,7 +16,7 @@ Posted by the verify agent under the posting and read-back rule in `workflows/co
 -->
 **Supports:** <when this full comment carries a recheck: this comment, row <k>; omit otherwise>
 
-- **Failures:** <each `fail` criterion and broken guard, or none>
+- **Failures:** <each `fail` criterion, missing sponsor prerequisite, and broken guard, or none>
 - **Not verified:** <each `not_verified` row, its reason and what the verifier tried, or none>
 - **Pending sponsor judgement:** <every `pending_sponsor` row number, `AC-n`, and exact question, with `checked on: <environment>` where applicable; or none>
 - **Conclusion:** <one line: overall outcome under the shared verification rules, including guard and quality outcomes>
@@ -43,7 +43,7 @@ Posted by the verify agent under the posting and read-back rule in `workflows/co
 
 **Quality command <n>:** <the command and its inspected output at the baseline and head, including retry when required, fenced with the command, exit status, and inspected output>
 
-**Observation <n>:** <the command and inspected output, fenced with the command, exit status, and inspected output>
+**Observation <n>:** <the check or inspection and supporting evidence, including command, exit status, and inspected output when used>
 
 </details>
 
@@ -64,7 +64,7 @@ Posted by the verify agent under the posting and read-back rule in `workflows/co
 </details>
 ```
 
-- `pending_sponsor` is excluded from the conclusion about whether check-decided criteria passed. Its Evidence cell identifies the passing paired `AC-n` and its locator. For a `— checked on:` row, record the exact question and named environment. For any other sponsor row, include the reachability check and reproduction steps at this head. A missing paired `pass` or failed required reachability check makes this sponsor row `not_verified`, citing the pair or state, and cannot be `pending_sponsor`. Re-verify this row whenever its paired criterion is re-verified.
+- `pending_sponsor` is excluded from the conclusion about whether check-decided criteria passed. Its Evidence cell identifies the passing paired `AC-n` and its locator. For a `— checked on:` row, record the exact question and named environment. For any other sponsor row, include the reachability check and reproduction steps at this head. If a sponsor prerequisite remains unavailable after the shared retry, show `fail` for that row with the missing prerequisite, attempted checks and evidence. Re-verify this row whenever its paired criterion is re-verified.
 - A row is replaced, never duplicated, when its criterion is verified again; the new row's Evidence cell begins "replaces <old disposition> at <old sha>", which is how the earlier disposition is retired.
 - A shared criterion uses the one bound check across every applicable recorded head; if it cannot run on one, each applicable proof records `not_verified`. An interaction criterion cites joint evidence exercising the repositories together. Sibling pull requests are read-only inputs only for shared criteria.
 - A disposition with no evidence is invalid. An exit code counts only when the agent inspected the output it refers to.
