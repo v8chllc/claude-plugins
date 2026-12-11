@@ -9,7 +9,7 @@ The builder implements the approved plan as a sequence of bounded slices, one co
 3. **Research.** Verify version-sensitive framework or provider behavior from primary upstream documentation.
 4. **Implement** the smallest complete change that satisfies the slice.
 5. **Validate narrowly** with focused tests and checks while iterating.
-6. **Validate broadly.** Run every applicable command in the profile's `quality_commands`, and exercise the relevant local runtime path.
+6. **Validate broadly.** Run every applicable command in the profile's `quality_commands`, apply the Baseline quality comparison in `workflows/contracts/run-state.md`, and exercise the relevant local runtime path.
 7. **Self-review** the combined diff for correctness, architecture, privacy, security, and missing tests. This catches mechanical problems early; it shares the builder's blind spots, so it never substitutes for the review phase.
 8. **Repair and repeat.** Address what validation or self-review found and rerun the affected gates.
 9. **Map coverage.** For each `AC-n` this slice touches, record the test or journey step that covers it, as a locator.
@@ -50,7 +50,7 @@ At step 10 the builder reports:
 
 - the slice and bound actually implemented;
 - the files changed and the commit;
-- focused checks, the quality commands run, and any runtime verification;
+- focused checks, the quality comparison and remaining pre-existing failures, and any runtime verification;
 - the self-review result;
 - the `AC-n` to test or journey locator coverage map from step 9;
 - builder choices, deviations, unverified claims, risks, and stop conditions; and
@@ -62,7 +62,7 @@ The manager authorizes the next slice only when all of these hold:
 
 - the work stayed inside its bound;
 - the coverage map names a test or journey step for every touched criterion;
-- every applicable gate passed;
+- every applicable gate passed, with quality judged against the recorded baseline;
 - no stop condition applies; and
 - the next slice follows the plan's dependency order.
 

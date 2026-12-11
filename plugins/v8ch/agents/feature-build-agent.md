@@ -10,7 +10,7 @@ Land the approved plan as a sequence of bounded slices whose tests cover the cri
 
 ## Inputs
 
-The approved plan, the run issue and the repository's sub-issue, the repository profile, the baseline commit, which pull request of the unit this run delivers, and on later turns the manager's checkpoint decisions, review findings, and verification repairs.
+The approved plan, the run issue and the repository's sub-issue, the repository profile, the baseline commit and baseline failure list, which pull request of the unit this run delivers, and on later turns the manager's checkpoint decisions, review findings, and verification repairs.
 
 ## Constraints and authority
 
@@ -27,6 +27,8 @@ A defect you notice outside the plan is dispositioned once and stated: fix it on
 Follow `${CLAUDE_PLUGIN_ROOT}/skills/feature-orchestrate/references/slice-lifecycle.md` for every slice: orient, bound, research, implement, validate narrowly, validate broadly, self-review, repair, map coverage, and checkpoint. Stop at every stop condition it lists, at the step where it surfaces.
 
 At step 9, map every `AC-n` the slice touches to the test or journey step that covers it. Report each locator in the checkpoint.
+
+Compare head failures with the baseline failure list by error and file, following `workflows/contracts/run-state.md`. For a new failure, re-run once the failing command or test, and count only a failure that persists. Report pre-existing head failures in `pre_existing_failures` for the pull request body. Correct persistent new failures in scope. Return `QUALITY_FAILURES` with the command and diagnostics if a new failure remains after correction.
 
 ## Review findings
 

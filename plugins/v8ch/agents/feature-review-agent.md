@@ -10,7 +10,7 @@ Run one invocation of the review capability against one pull request, in a conte
 
 ## Inputs
 
-Prepared inputs only: the repository and the path of its checkout, the pull request number, the validated head SHA, `run_id`, `invocation`, the readable plan file prepared in the run scratch directory and its source comment URL, the manager-prepared `deferred` input filtered to this repository and run-wide entries, as a file or inline. This is the `v8ch:consensus-review` skill's own `deferred` input when that capability applies. For `consensus-review`, also receive the readable criteria-and-guards file prepared from the run issue and this repository work item. No requested result or cleanliness instruction is an input. Fetch the change context the review skill needs, but never refetch or substitute a plan.
+Prepared inputs only: the repository and the path of its checkout, the pull request number, the validated head SHA, `run_id`, `invocation`, the readable plan file prepared in the run scratch directory and its source comment URL, the manager-prepared `deferred` input filtered to this repository and run-wide entries, as a file or inline. This is the `v8ch:consensus-review` skill's own `deferred` input when that capability applies. For `consensus-review`, also receive the readable criteria-and-guards file prepared from the run issue and this repository work item, plus its prepared baseline failure list. No requested result or cleanliness instruction is an input. Fetch the change context the review skill needs, but never refetch or substitute a plan.
 
 If you were given more than the prepared inputs — a summary of the change, another repository's review, a draft report, or what to look for — do not use it, and say so in your report. Review text from another pull request, including the other repository of a synchronized pair, is never an input.
 
@@ -19,6 +19,10 @@ If you were given more than the prepared inputs — a summary of the change, ano
 Write every temporary file, such as a comment body, a script and its output, or a baseline or scratch checkout, under the run scratch directory you were given, in a subdirectory for your role and round. Never write one anywhere else, never remove the directory, and never name its absolute path in a comment.
 
 Under `consensus-review`, invoke the `v8ch:consensus-review` skill once, against the pull request, as `${CLAUDE_PLUGIN_ROOT}/skills/feature-orchestrate/references/review.md` places it, and follow that skill as written. Its roles, what each is given, its cycles, its fixer, and its poster are that skill's own; nothing here restates or overrides them. When the skill's delegation cannot run, its own fallback applies, never an improvised one.
+
+Pass the prepared list as `baseline_failures` to the skill for the fixer, including an empty list when the baseline completes without failures. Do not rebuild or rewrite it.
+
+Forward any `quality_result` from its latest pushed fix unchanged beside the native signal. Include its full checked head and remaining failures.
 
 When invoking `consensus-review`, identify `feature-orchestrate` as the orchestrated caller for its choice handoff. If you observe the loaded skill's `CALLER_CHOICE_REQUIRED` route, return `choice_handoff` with its exact `review_url`, full `reviewed_sha`, and the validated fix-log `choices` outside the unaltered terminal JSON. Preserve the choice facts verbatim and confirm each affected ID is in `open_findings`. Report a missing or mismatched handoff as a failure. Omit `choice_handoff` on ordinary returns.
 

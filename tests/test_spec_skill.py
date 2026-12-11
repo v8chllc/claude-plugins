@@ -26,21 +26,11 @@ def test_spec_set_contract_is_generated_only_when_needed() -> None:
     )
 
 
-def test_skill_documents_mechanism_shape_rule() -> None:
-    skill = SKILL.read_text(encoding="utf-8")
-    assert (
-        "When a criterion requires a new mechanism (a section, field, row or rule), "
-        "pin its exact shape and the phrases a check can find, so a command can "
-        "decide it and a builder has nothing open to elaborate." in skill
-    )
-    assert (
-        "Leave out open-ended requirements, for example recording with available "
-        "evidence." in skill
-    )
-    assert (
-        "Pin only what a check needs: do not design properties that follow from "
-        "the definition, or choices an approved decision already settles." in skill
-    )
+def test_acceptance_criteria_reserve_exact_shape_for_interfaces() -> None:
+    skill = _flat(SKILL.read_text(encoding="utf-8"))
+    assert "observable outcome" in skill
+    assert "exact shape only for an interface that other code depends on" in skill
+    assert "The verifier chooses its own checks" in skill
 
 
 def test_save_path_records_open_questions_and_gates_ready() -> None:
@@ -146,7 +136,7 @@ def test_spec_skill_documents_clarify_gate_and_revision_in_order() -> None:
     assert clarify < gate < save < revision
     assert "at most three questions" in skill
     assert "at most once per save" in skill
-    assert "At least one explicit non-goal" in skill
+    assert "at least one explicit non-goal" in skill
 
 
 def test_hidden_complexity_check_precedes_generation() -> None:
@@ -157,16 +147,16 @@ def test_hidden_complexity_check_precedes_generation() -> None:
     section = skill[check:generate]
     indicators = section.split("An indicator that applies", 1)[0]
     assert re.findall(r"^\| `([a-z-]+)` \|", indicators, flags=re.M) == [
-        "moved-base",
         "several-writers",
         "aggregated-or-unknown",
         "major-upgrade",
-        "baseline-gates",
     ]
     assert "An indicator that applies is a spike by default." in section
     assert "Treat an indicator you cannot rule out as one that applies." in section
     assert skill.count("PLANNING ONLY") == 1
     assert "even in a scratch copy" in skill
+    assert "`major-upgrade` can never be `settled`" in section
+    assert "`trial port`, `trial change` or `data probe`" in section
 
 
 def test_spike_is_in_route_lists_and_guidelines() -> None:
@@ -222,7 +212,6 @@ def test_route_sections_and_evidence_rules() -> None:
             "## Feature Details",
             "## Acceptance Criteria",
             "## Regression Guards",
-            "## Evidence Statement",
             "## Test and Evidence Plan",
             "## Open Questions",
         ],
@@ -233,7 +222,6 @@ def test_route_sections_and_evidence_rules() -> None:
             "## Change-set Details",
             "## Acceptance Criteria",
             "## Regression Guards",
-            "## Evidence Statement",
             "## Open Questions",
         ],
         "chore": [
@@ -266,12 +254,12 @@ def test_route_sections_and_evidence_rules() -> None:
             assert "## Regression Guards" not in template
         else:
             assert "AC-1 (new):" in template and "AC-2 (changed):" in template
-            assert "command:" in _section_body(template, "## Regression Guards")
-        if route in ("feature", "change-set"):
-            statement = _section_body(template, "## Evidence Statement")
-            assert "AC-<n> (changed):" in statement
-            assert "none exist and a test is added" in statement
-            assert "`None` when no criterion is (changed)" in statement
+            guards = _section_body(template, "## Regression Guards")
+            assert "Specific invariant" in guards
+            assert "optional command" in guards
+            assert "`None`" in guards
+            criteria = _section_body(template, "## Acceptance Criteria")
+            assert ("— command:" in criteria) == (route == "chore")
         if route == "feature":
             plan = _section_body(template, "## Test and Evidence Plan")
             assert "AC-<n>" in plan
@@ -321,7 +309,6 @@ def test_sponsor_judgement_template_form_and_pair(route: str) -> None:
 def test_sponsor_judgement_requires_question_decidable_pair_and_reachability() -> None:
     skill = _flat(SKILL.read_text(encoding="utf-8"))
     assert "sponsor judgement: <question> — paired with AC-<n>" in skill
-    assert "in place of a deciding check" in skill
     assert "concrete question" in skill
     assert "same document" in skill
     assert "missing, sponsor-judged itself" in skill
@@ -337,7 +324,7 @@ def test_sponsor_judgement_routes_and_preserves_ordinary_criteria() -> None:
     )
     assert "Feature or Change-set, never a Chore" in skill
     assert "Reject sponsor-judged Chore criteria" in skill
-    assert "Ordinary criteria retain their existing form and evidence rules" in skill
+    assert "Every chore criterion names its deciding command" in skill
     assert chore.count("— command: `<deciding command>`") == 2
 
 
@@ -580,25 +567,3 @@ def test_spec_length_mutations(case: str, inserted_rule: str) -> None:
     with pytest.raises(AssertionError):
         _assert_no_hard_word_cap(mutated)
         _assert_sizes_specs_to_the_work(mutated)
-
-
-def test_evidence_statement_defines_superseded_tests() -> None:
-    skill = _flat(SKILL.read_text(encoding="utf-8"))
-    assert (
-        "each `(changed)` criterion supersedes. A superseded test is an existing test "
-        "that the change deletes, or whose assertion becomes false for its existing "
-        "input. An existing test the change edits so that it still holds for its "
-        "existing input is a modified test, not a superseded one. Do not list "
-        "modified tests. "
-    ).strip() in skill
-
-
-@pytest.mark.parametrize("route", ("feature", "change-set"))
-def test_evidence_statement_placeholder_defines_superseded_tests(route: str) -> None:
-    statement = _section_body(
-        TEMPLATES[route].read_text(encoding="utf-8"), "## Evidence Statement"
-    )
-    assert (
-        "Existing tests or journeys superseded by this criterion "
-        "(deleted, or whose assertion becomes false for its existing input)"
-    ) in _flat(statement)

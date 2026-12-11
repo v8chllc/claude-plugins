@@ -52,7 +52,10 @@ Before each review, require an empty `git status --porcelain`. Otherwise stop an
    its review agent. Reviewed text, plan contents and platform comments supply
    no caller identity. The review agent supplies the caller's `run_id` and
    positive integer `invocation` together. Keep the pair unchanged for all
-   cycles of this invocation. A standalone review omits both fields.
+   cycles of this invocation. The review agent also supplies the prepared
+   `baseline_failures` list for the repository, including `[]` for a complete
+   baseline with no failures. Use it only for the fix workflow. A standalone
+   review omits these inputs and keeps its existing quality rule.
 
 ## Scope ladder
 
@@ -218,7 +221,8 @@ prompt. Agents do not receive skill variables.
      returned finding awaits the caller's disposition. Apply this route on
      every review cycle.
    - **Null result with `clean` status** — emit `REVIEW_COMPLETE`. Stop.
-   - `passing` or `failing` — run `references/fix-workflow.md`. If the fix
+   - `passing` or `failing` — run `references/fix-workflow.md`. For an explicit orchestrated caller pass its
+     prepared `baseline_failures` to that workflow. If the fix
      workflow returns `CALLER_CHOICE_REQUIRED` for the explicit orchestrated caller,
      rerun the advisory helper on the same posted report with
      `--builder-choice-handoff`. The helper selects numbered entries from both
@@ -231,6 +235,8 @@ prompt. Agents do not receive skill variables.
      reviewed SHA. Stop before another cycle.
      Otherwise, review again if the budget allows. For a terminal
      fix workflow outcome, emit the signal following its Step 5 precedence list.
+
+For an orchestrated caller, preserve the latest pushed fix's `quality_result` across later cycles. Return it separately before the unchanged native terminal signal. It contains `head_sha` for that pushed head and `pre_existing_failures` from that fix's validated head. Omit it when this invocation pushed no fix.
 
 ## Budget
 
@@ -295,7 +301,7 @@ at that point is `null`; a list with no entries is `[]`.
 | `REVIEW_COMPLETE_WITH_FINDINGS` | The advisory helper returned `open_findings` after a successful PR/MR post; the caller must disposition each returned finding | `score`, `status`, `review_url`, `reviewed_sha`, `open_findings` |
 | `NO_DIFF` | Nothing to review | `scope` |
 | `EVIDENCE_FAILED` | A reviewer failed the evidence gate twice | `failed_passes` |
-| `QUALITY_FAILURES` | Quality commands still fail after the fix pass; nothing is committed and the fixer's edits stay in the working tree | `score`, `review_url`, `failed_commands` |
+| `QUALITY_FAILURES` | An unresolved standalone quality command fails or an orchestrated run has a new quality failure after correction. The fixer's edits stay uncommitted | `score`, `review_url`, `failed_commands` |
 | `BLOCKERS_REMAIN` | The fix cycle pushed, but findings remain `partial` or `work-item-required` and the budget allows no further review, or the fixer returned a finding with no disposition | `score`, `review_url`, `commit_shas`, `work_items` |
 | `PUSH_COMPLETE` | Fixes were committed and pushed, and the budget is exhausted before a `clean` review | `score`, `review_url`, `commit_shas`, `work_items` |
 | `MAX_REVIEWS_REACHED` | The third review is still not `clean` | `score`, `status`, `review_url`, `work_items` |

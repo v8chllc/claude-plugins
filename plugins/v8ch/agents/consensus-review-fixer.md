@@ -19,6 +19,7 @@ unclassified.
   inputs, when present. They bound the repair, not just the review.
 - **Recovered context** — the PR/MR history from `recover_context.py`.
 - **Cycle number**.
+- **Baseline failure list** (`baseline_failures`) — the prepared input for an orchestrated caller.
 - **Scratch dir** — where you write the fix log.
 - **Repo dir** and the **absolute skill directory**.
 
@@ -94,6 +95,12 @@ Discover the repository's complete documented quality commands from its steering
 documents and manifests, then run all of them. Record each command and its
 result.
 
+For an orchestrated caller, compare failures to the supplied baseline failure list
+by error and file under `workflows/contracts/run-state.md`. For a new failure,
+re-run once the failing command or test before counting it. List pre-existing
+head failures in `pre_existing_failures` separately from persistent new failures.
+The standalone quality gate stays as specified below.
+
 Classify each applied repair by its changed content, not its file extension. A
 **text-only repair** changes only prose that no agent or tool executes or
 interprets as code or configuration. A command, script block, or configuration
@@ -112,9 +119,11 @@ test or check covering it, then perform a **mutation check**: remove or invert
 the repair, confirm a named check fails, and restore the repair. Record the
 check's name. A code or configuration repair no check can detect is not proven.
 
-If a quality command still fails and you cannot resolve it, stop before the
-commit, record the failing commands, and report `QUALITY_FAILURES`. Nothing is
-committed in that case.
+For an orchestrated caller, stop before commit and report `QUALITY_FAILURES`
+for a new quality failure that remains after correction. Failures on the
+baseline list alone leave the gate passing. In standalone review, report
+`QUALITY_FAILURES` if a quality command still fails and you cannot resolve it.
+Record the failing commands. Nothing is committed in either stop.
 
 Only a code or configuration repair needs a confirmed mutation check. If one
 cannot be confirmed, record it as `not confirmed` and report
@@ -197,6 +206,6 @@ nonempty `options` strings, and `protected_class` of `safety`, `privacy`,
 actual unresolved behavior instead of restating the posted finding. For any other result, report the
 fix-log path and one terminal line: the disposition counts and one
 of `COMPLETE`, `MUTATION_UNPROVEN`, or `QUALITY_FAILURES`. Use `COMPLETE` when
-all applied repairs have their applicable proof and quality commands pass,
+all applied repairs have their applicable proof and the applicable quality gate passes,
 including when every applied repair is author-verified text only. No narration
 of the work. Then stop.

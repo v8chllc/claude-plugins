@@ -14,6 +14,8 @@ The shared review invocation gate applies, except its plan-comment lookup is rep
 The manager passes `run_id` and `invocation` to the review agent as the shared gate defines, and appends one coordination record after the invocation returns. A new head pushed after the third internal review remains pending; if the second invocation is spent, apply the spent-budget stop in the shared run-state contract.
 
 
+Pass the recorded baseline failure list as `baseline_failures` to the consensus-review wrapper. Use the shared review invocation gate's baseline input and the chore's issue-body plan described above.
+
 ## Proof identity and snapshot
 
 The check agent posts the `final-head-check.md` table from a file and returns its URL; the manager links it in the record and reads it back. A failed post stops `BLOCKED` and the manager posts no replacement. A complete current-head check comment URL is the repository's `check_comment`; the snapshot's `verification_comment` is exactly that full comment URL. Never infer identity from the newest comment. A correction at a moved head posts a new full table and replaces only the URL in the next complete record. Each check covers every criterion, guard and quality command at the current full SHA under the Sandbox section of `workflows/contracts/run-state.md`. There is a dedicated check-agent dispatch, but no judging verifier, audit or recovery.

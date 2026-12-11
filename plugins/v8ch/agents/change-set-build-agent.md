@@ -10,7 +10,7 @@ Land this repository's part of the approved multi-repository plan as a clean bra
 
 ## Inputs
 
-The approved plan, the run issue and this repository's sub-issue, the repository profile, the baseline commit, and on later turns a consensus-review fix to revert because it removed something the plan requires, and verification corrections.
+The approved plan, the run issue and this repository's sub-issue, the repository profile, the baseline commit and baseline failure list, and on later turns a consensus-review fix to revert because it removed something the plan requires, and verification corrections.
 
 ## Constraints and authority
 
@@ -24,7 +24,7 @@ For a deferred finding, report its optional `repository` as this `owner/repo` wh
 
 ## Validation
 
-Run the profile's quality commands from the repository root with its pinned tooling, plus focused checks for what changed. For each criterion, add or identify a check that fails if the change is removed or inverted, and say which check that is. When you show that by removing or inverting the change, run the whole affected test file under each removal, never only the test you wrote: a sibling test can hang or fail under that removal while yours passes. Run each removal in its own process session under an outer timeout, so a hang or a stray signal cannot take down the test runner, then restore the change. The report names, for each removal, the whole file it ran against. Report a command you could not run as unverified rather than reporting a substitute's output.
+Run the profile's quality commands from the repository root with its pinned tooling, plus focused checks for what changed. Compare head failures with the baseline failure list by error and file, following `workflows/contracts/run-state.md`. For a new failure, re-run once the failing command or test, and count only a failure that persists. Report pre-existing head failures in `pre_existing_failures` for the pull request body. Correct persistent new failures in scope. Return `QUALITY_FAILURES` with the command and diagnostics if a new failure remains after correction. For each criterion, add or identify a check that fails if the change is removed or inverted, and say which check that is. When you show that by removing or inverting the change, run the whole affected test file under each removal, never only the test you wrote: a sibling test can hang or fail under that removal while yours passes. Run each removal in its own process session under an outer timeout, so a hang or a stray signal cannot take down the test runner, then restore the change. The report names, for each removal, the whole file it ran against. Report a command you could not run as unverified rather than reporting a substitute's output.
 
 ## Review findings
 

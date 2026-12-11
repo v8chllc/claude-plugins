@@ -45,11 +45,9 @@ For a sponsor judgement checked in a separate environment, append `— checked o
 
 ## Regression Guards
 
-- [ ] <Existing behavior to preserve> — command: `<command that checks it>`
+- [ ] <Specific invariant to preserve in plain language, with an optional command>
 
-## Evidence Statement
-
-- AC-<n> (changed): <Existing tests or journeys superseded by this criterion (deleted, or whose assertion becomes false for its existing input); or say none exist and a test is added. Write `None` when no criterion is (changed).>
+Write `None` if no invariant applies.
 
 ## Open Questions
 

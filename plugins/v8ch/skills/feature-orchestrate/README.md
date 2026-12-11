@@ -32,4 +32,4 @@ Use `change-set-orchestrate` for changes or corrections to existing behavior.
 
 **From the repository:** a profile in its steering document. `journey` names the command the verifier runs, and `loop_ceiling` caps unchecked slices; both default conservatively.
 
-**From the sponsor:** a run issue with concrete, jointly satisfiable criteria; the split, when a unit of work needs two pull requests; and a decision on any surviving verification row requiring a sponsor exception.
+**From the sponsor:** a run issue with concrete, jointly satisfiable criteria; the split, when a unit of work needs two pull requests.
