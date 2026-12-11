@@ -8,10 +8,8 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PLUGIN_DIR = REPO_ROOT / "plugins/v8ch"
 
-# A plugin instruction asset must never name the plugin's checkout path. Match
-# both a script file and the scripts directory itself. Claude provides
-# ${CLAUDE_SKILL_DIR} for same-skill scripts and ${CLAUDE_PLUGIN_ROOT} for
-# cross-skill references; both remain portable in the installed cache.
+# Match checkout-relative paths to a skill script or its scripts directory.
+# See ARCHITECTURE_STANDARDS.md for path forms supported by each asset type.
 HARDCODED_SKILL_SCRIPTS_RE = re.compile(
     r"plugins/v8ch/skills/[^\s`'\"]*/scripts(?:/|\b)"
 )
@@ -29,7 +27,8 @@ def test_instruction_assets_do_not_hardcode_skill_scripts(asset: Path) -> None:
     hit = match.group(0) if match else ""
     assert match is None, (
         f"{asset.relative_to(REPO_ROOT)} hardcodes '{hit}'. "
-        "Use ${CLAUDE_SKILL_DIR} or ${CLAUDE_PLUGIN_ROOT} instead."
+        "Use a documented path substitution where supported, or a path relative "
+        "to the plugin root in files opened with Read. See ARCHITECTURE_STANDARDS.md."
     )
 
 
