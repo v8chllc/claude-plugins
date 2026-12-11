@@ -41,6 +41,9 @@ Report on changed files. Read the callers, the callees, and the tests freely —
 you cannot judge a failure path from the diff hunk alone. Report on unchanged
 code only when the diff breaks it.
 
+When a finding depends on a caller, trace the triggering case through its
+caller and record the caller's resulting action in the existing Finding field.
+
 Work through, for each change:
 
 - **Logic** — off-by-one and boundary handling, inverted conditions, wrong
