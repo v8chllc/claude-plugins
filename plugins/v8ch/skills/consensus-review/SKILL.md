@@ -239,7 +239,7 @@ prompt. Agents do not receive skill variables.
      context. Emit `REVIEW_COMPLETE_WITH_FINDINGS` with the unchanged native
      shape, the ordered open findings, and the posted score, status, URL and
      reviewed SHA. Stop before another cycle.
-     Then apply the first matching route in the fix workflow's Step 5.
+     For any other fix workflow outcome, apply the first matching route in its Step 5.
      If a finding has no disposition or the fixer returned `MUTATION_UNPROVEN`,
      emit `BLOCKERS_REMAIN` and stop. If the outcome is `QUALITY_FAILURES`,
      emit `QUALITY_FAILURES` with the failing commands and stop. Otherwise,
