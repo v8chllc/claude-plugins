@@ -1781,8 +1781,8 @@ def test_r4_full_comment_keeps_its_linked_recheck_option(comment: Path) -> None:
     )
     assert "- **Result:** <when this comment carries a recheck" in visible
     assert (
-        "<summary>Recheck evidence — row <k>, observation <n>, or quality command <n>"
-        in collapsed
+        "<summary>Recheck evidence — row <k>; omit this section when there is no "
+        "criterion recheck" in collapsed
     )
     assert "**Ran at:** `<sha>`" in collapsed
     assert "never posted as a standalone comment" in read(comment)
