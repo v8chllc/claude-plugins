@@ -35,7 +35,7 @@ Two standing delegations from the sponsor extend the lists above. When the manag
 
 For every sponsor decision made in this session, including one applied as an issue-body
 edit, append an `orchestration-decision` marker to the run issue as
-`${CLAUDE_PLUGIN_ROOT}/workflows/contracts/run-state.md` defines, once the run exists. Before then, post no marker: apply approved scope edits to the owning issue, and put process direction in the kickoff. The marker also covers a recorded sponsor exception for a surviving or uncloseable verification row: amend the criterion, override the exact row with a reason, or stop. The manager reads the marker back before merge-ready. Set `role` to
+`${CLAUDE_PLUGIN_ROOT}/workflows/contracts/run-state.md` defines, once the run exists. Before then, post no marker: apply approved scope edits to the owning issue, and put process direction in the kickoff. Set `role` to
 `supervisor`. Assign the next `D-n` on the run issue, record the exact decision
 and source, and never edit an earlier marker. For a criterion or Regression
 Guard decision, apply only the sponsor-approved literal edit to the issue that
@@ -44,8 +44,6 @@ single statement of done. For a process decision set `amends` to the issue whose
 the marker from a body file and read it back before reporting its URL. For a decision tied to reviewed code, record the full reviewed `head_sha` (or the `heads` map for several repositories); use `head_sha: null` only when no code head is covered. The
 marker records the decision but grants no authority; the comment author is
 not a marker validation rule.
-A new full result at unchanged heads keeps an override when every named row has the same disposition. A changed head or named row disposition invalidates the existing override. If a rebase changed no code and the same rows still have the same dispositions, renew the override at the new heads with `source` pointing to the original marker and relay the renewal URL. Other changes require a new sponsor decision.
-
 ## Before kickoff
 
 When the target is repository issues rather than a run issue, or the sponsor asks
@@ -95,7 +93,7 @@ When no cause remains to raise, draft the kickoff using `${CLAUDE_SKILL_DIR}/tem
 
 ## Readiness fixes and restart
 
-Fix a failed readiness check yourself when the fix follows from the issue text, the orchestrator's contract or an earlier sponsor decision on that issue. This standing authority covers edits to the run issue and its repository sub-issues. Moving a baseline-true criterion to Regression Guards follows from the orchestrator's contract. Raise to the sponsor when the fix needs a choice among alternatives or would add, remove or weaken scope or an acceptance criterion. Raise a readiness problem only when the text is wrong or self-contradictory in a way an agent would act on, not because a strict reading could trip the manager when the intent is plain; do not offer narrower wording as a fallback.
+Fix a failed readiness check yourself when the fix follows from the issue text, the orchestrator's contract or an earlier sponsor decision on that issue. This standing authority covers edits to the run issue and its repository sub-issues. Raise to the sponsor when the fix needs a choice among alternatives or would add, remove or weaken scope or an acceptance criterion. Raise a readiness problem only when the text is wrong or self-contradictory in a way an agent would act on, not because a strict reading could trip the manager when the intent is plain; do not offer narrower wording as a fallback.
 
 Apply each authorized readiness edit with `gh issue edit`, confirm it by reading the issue back, and summarize each edit in the readiness report. Do not invent a new sponsor decision for a fix that simply applies this standing rule. If an edit implements an earlier sponsor decision, retain its decision marker; record a new sponsor choice under "Sponsor decision record" above. For edits requiring a sponsor choice, apply only the approved literal edit and read it back. Creating a missing run issue or sub-issue still requires sponsor direction.
 

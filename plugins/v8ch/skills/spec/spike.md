@@ -27,7 +27,7 @@
 
 ## Questions
 
-- Q-1: <Question> — indicator: <name or direct request> — informs: <spec decision> — probe: <trial port | trial change | data probe | baseline gate run>
+- Q-1: <Question> — indicator: <name or direct request> — informs: <spec decision> — probe: <trial port | trial change | data probe>
 
 ## Open Questions
 

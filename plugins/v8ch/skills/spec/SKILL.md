@@ -93,16 +93,14 @@ Check every indicator below. Add any other you find as `other-<short-name>`.
 
 | Indicator | Applies when |
 | --- | --- |
-| `moved-base` | Work is ported, extracted or merged onto a base that has changed since the work was written |
 | `several-writers` | A field or record the work changes is written by more than one code path |
 | `aggregated-or-unknown` | A new value is summed, averaged or otherwise aggregated, or can be unknown |
 | `major-upgrade` | A dependency or framework moves to a new major version, or is replaced |
-| `baseline-gates` | No recorded run of the repository's quality commands on its default branch can be cited |
 
 An indicator that applies is a spike by default. Treat an indicator you cannot rule out as one that applies. Give each one exactly one disposition:
 
 - `spike`: write a question that names the spec decision it informs.
-- `settled`: list every writer or aggregation site as `path:line`, with the search that found them. A summary is not enough. `moved-base`, `major-upgrade` and `baseline-gates` can never be `settled`, because reading does not show what happens when the code runs.
+- `settled`: list every writer or aggregation site as `path:line`, with the search that found them. A summary is not enough. `major-upgrade` can never be `settled`, because reading does not show what happens when the code runs.
 - `not applicable`: give the reason, citing what you read.
 - `waived`: only the sponsor waives an indicator. Record the sponsor's reason.
 - `probed`: cite the findings of a finished spike.
@@ -128,8 +126,8 @@ A **Spike** answers questions that a later spec depends on. Its deliverable is k
 
 - Use `@spike.md` with `type: Spike` and the title prefix `Spike:`.
 - Write one Spike spec even when its probes span repositories. It is never a spec set and has no contract region.
-- Questions replace acceptance criteria. The rules and gate checks for acceptance criteria, Regression Guards, evidence statements and evidence plans do not apply.
-- Number questions `Q-1`, `Q-2` and so on. Each names its indicator (or `direct request`), the spec decision it informs, and its probe kind: `trial port`, `trial change`, `data probe` or `baseline gate run`.
+- Questions replace acceptance criteria. The delivery rules and gate checks for acceptance criteria, Regression Guards and evidence plans do not apply.
+- Number questions `Q-1`, `Q-2` and so on. Each names its indicator (or `direct request`), the spec decision it informs, and its probe kind: `trial port`, `trial change` or `data probe`.
 - A question may ask for options and tradeoffs. It does not need an answer a command can decide.
 - Findings follow `@references/spike-findings.md`.
 - A Spike item is Ready when every question names those three things and `## Open Questions` reads `None`.
@@ -174,20 +172,31 @@ Every generated document uses these rules:
   - Change-set: existing and intended behavior, reproduction for a bug, and compatibility constraints
   - Chore: category, current state, desired end state, risk if deferred, compatibility constraints
   - Spike: questions, their indicators, the decisions they inform, and probe kinds
-- **Acceptance criteria**: number every criterion consecutively `AC-1`, `AC-2`, and so on in the issue, and mark each inline as `AC-n (new):` or `AC-n (changed):`. Criteria are clear, concise, testable outcomes that can fail before the change and can be satisfied by changes in the spec's own repository before merge; prefer Given/When/Then when it reduces ambiguity. Put an outcome that needs a change in another repository in that repository's work item. Do not make updating planning records after merge an acceptance criterion. When retiring a feature, file, or command, include a criterion that checks for remaining references using the feature's general vocabulary (for example, "installer"), not only its file or symbol names. A criterion depending on a state the user
-  reaches through an operation states the real path: name that operation and
-  the reached state. A canonical fixture may count as the real path when built
-  by the real operation, or tied to it by a passing conformance test showing
-  the operation's output equals the fixture. That conformance check runs once
-  per state; tests using the fixture inherit reachability. A stored snapshot
-  without a passing conformance test is not canonical. Put the fixture and
-  its conformance test beside the relevant repository tests. Fixtures are optional;
-  a journey step may prove a single criterion directly.
-  When a criterion requires a new mechanism (a section, field, row or rule), pin its exact shape and the phrases a check can find, so a command can decide it and a builder has nothing open to elaborate. Leave out open-ended requirements, for example recording with available evidence. Pin only what a check needs: do not design properties that follow from the definition, or choices an approved decision already settles.
+- **Acceptance criteria**: number every criterion consecutively `AC-1`, `AC-2`, and
+  so on. Mark each inline as `AC-n (new):` or `AC-n (changed):`. State an
+  observable outcome that can be satisfied by changes in the spec's own
+  repository before merge.
+  Prefer Given/When/Then when it makes the outcome clearer. Pin the exact shape
+  only for an interface that other code depends on. The verifier chooses its
+  own checks. Every chore criterion names its deciding command.
+  Put an outcome that needs a change in another repository in that
+  repository's work item. Do not make updating planning records after merge an
+acceptance criterion. When retiring a feature, file, or command, cover removal
+of remaining references using the feature's general vocabulary (for example,
+"installer"), including references beyond its file and symbol names.
+  A criterion depending on a state the user reaches through an operation
+  states the real path: name that operation and the reached state. A canonical
+  fixture may count as the real path when built by the real operation, or tied
+  to it by a passing conformance test showing the operation's output equals
+  the fixture. That conformance check runs once per state and tests using the
+  fixture inherit reachability. A stored snapshot without a passing
+  conformance test is not canonical. Put the fixture and its conformance test
+  beside the relevant repository tests. Fixtures are optional. A journey step
+  may prove a single criterion directly.
 - **Sponsor-judged criteria (Feature and Change-set only)**: when only the sponsor
   can judge an outcome, append `— sponsor judgement: <question> — paired with AC-<n>`
-  to that criterion in place of a deciding check. Write a concrete question the
-  sponsor can answer at pre-merge review and identify a separate criterion by its
+  to that criterion. Write a concrete question the sponsor can answer at
+  pre-merge review and identify a separate criterion by its
   actual `AC-n` identifier. That paired criterion must cover the part that can
   be automated and have a check that can decide it. Do not use another
   sponsor-judged criterion as the pair. The verifier checks the pair and that
@@ -198,9 +207,12 @@ Every generated document uses these rules:
   `— checked on: <environment>` to the sponsor-judged form and name the nonempty
   environment where the sponsor checks it. For that form, the verifier checks
   only the pair and records the exact question and environment. A sponsor
-  verdict is not a regression test. The paired criterion is the lasting guard. Ordinary criteria retain their existing form and evidence
-  rules; Chore criteria always have deciding commands and never use this form.
-- **Regression guards**: existing behavior or conditions that must remain true after the change; move baseline-true expectations here and name a command for each guard. Retain the section for every delivery route; write `None` when no guard applies. Spike omits this section
+  verdict is not a regression test. The paired criterion is the lasting guard.
+  Use this form only for Feature or Change-set criteria.
+- **Regression guards**: list specific invariants that must survive the change
+  in plain language. A command is optional. Each guard names an invariant
+  beyond just repeating a profile quality command. Retain the section for
+  every delivery route and write `None` when no guard applies. Spike omits it.
 - **Edge cases and failure modes**: list an edge case only when the specified change introduces that failure mode. Entries are non-binding unless promoted to an acceptance criterion; put relevant cases in route details without adding an optional section.
 - **Implementation guidance**: for a Chore, record the settled approach, likely areas touched, and constraints the change must keep in `## Implementation Guidance`. For other routes, record a needed approach, dependency, migration, rollback, or configuration value in the relevant route details; a value is an acceptance criterion only when it is itself an outcome to verify
 - **Feature evidence plan**: group all criteria by `AC-n` and state each group's
@@ -209,13 +221,6 @@ Every generated document uses these rules:
   inspection of reachability, or its `checked on:` environment when specified.
   For either form, no check decides the sponsor's question. Name the
   kind, not the test design. The plan enumerates every criterion by its identifier.
-- **Feature and change-set evidence statement**: list by `AC-n` the existing tests or
-  journeys each `(changed)` criterion supersedes. A superseded test is an existing test
-  that the change deletes, or whose assertion becomes false for its existing input. An
-  existing test the change edits so that it still holds for its existing input is a
-  modified test, not a superseded one. Do not list modified tests. If none exist, say so
-  and state that a test is added. Write `None` when there is no `(changed)` criterion.
-  Do not list tests that must be retained as guards.
 - **Decision and rule placement**: cite sponsor decisions and governing-doc rules in `## Source and Evidence`; make either an acceptance criterion only when it is an outcome to verify
 - **Open questions**: record every unresolved decision that materially affects implementation in the final `## Open Questions` section. Write `None` when there is no such decision. An item moves to Ready only when its `## Open Questions` section reads `None`.
 - **Agent instructions**: constrain implementation to the spec, non-goals, acceptance criteria, and route evidence
@@ -297,23 +302,22 @@ Before writing any document to disk, run these checks in this order. Each is
 either satisfied or converted, never silently skipped:
 
 1. Scope is stated and bounded.
-2. At least one explicit non-goal is recorded under `### Out of Scope`; every delivery route retains `## Regression Guards` with named commands or `None`; Spike omits it.
-3. Every acceptance criterion has a consecutive `AC-n` identifier and an inline `(new)` or `(changed)` marker, and is testable — it names an observable outcome, not
-   an intention — and can fail before the change. Move any criterion or clause
-   that is already true at baseline to `## Regression Guards`. When retiring a
-   feature, file, or command, include a criterion that checks for remaining
-   references using the feature's general vocabulary (for example,
-   "installer"), not only its file or symbol names. Reject a sponsor-judged
-   criterion without a concrete question or an explicit paired `AC-n` in the
-   same document. Reject a pair that is missing, sponsor-judged itself, or does
-   not cover the part a check can decide. Reject sponsor-judged Chore criteria.
+2. Record at least one explicit non-goal under `### Out of Scope`. In each
+   delivery route, keep `## Regression Guards` with specific invariants or
+   `None`. Spike omits it.
+3. Every acceptance criterion has a consecutive `AC-n` identifier and an inline
+   `(new)` or `(changed)` marker and states an observable outcome. When retiring a
+   feature, file, or command, cover removal of references using the feature's
+   general vocabulary (for example, "installer"), including references beyond
+   its file or symbol names. Reject a sponsor-judged criterion without a
+   concrete question or an explicit paired `AC-n` in the same document. Reject
+   a pair that is missing, sponsor-judged itself, or does not cover the part a
+   check can decide. Reject sponsor-judged Chore criteria.
 4. The feature evidence plan names every `AC-n` and each group's kind of check.
-   The feature or change-set evidence statement names superseded tests for each
-   `(changed)` criterion, or says none exist and a test is added; it says `None`
-   when no criterion is `(changed)`. Every chore criterion names its deciding
-   command. A sponsor-judged Feature or Change-set criterion names its pair and
-   either a reachability inspection or its `checked on:` environment. The
-   question is reserved for pre-merge review.
+   Every chore criterion names its deciding command. A sponsor-judged Feature
+   or Change-set criterion names its pair and either a reachability inspection
+   or its `checked on:` environment. The question is reserved for pre-merge
+   review.
 5. `## Source and Evidence` is populated as described above.
 6. Record every unresolved decision that materially affects implementation in `## Open Questions`, or write `None` there. Keep the item out of Ready until that section reads `None`.
 

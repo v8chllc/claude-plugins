@@ -21,12 +21,16 @@ Invoke `v8ch:consensus-review-fixer` with:
 - the cycle number;
 - the scratch directory for the fix log;
 - the repository directory and the absolute skill directory;
-- the explicit orchestrated caller, if supplied.
+- the explicit orchestrated caller and its prepared `baseline_failures`, if supplied.
 
 The fixer gives every current finding exactly one disposition — `fixed`,
 `declined`, `partial`, or `work-item-required` — applies the in-scope changes,
 runs the repository's documented quality commands plus repair-appropriate proof,
-and writes one fix log holding everything the commit body needs.
+and writes one fix log holding everything the commit body needs. For an
+orchestrated caller the fixer compares with the supplied baseline failure list
+by error and file and must re-run once the failing command or test for a new
+failure. The fixer records `pre_existing_failures` separately. Standalone
+review keeps its existing quality gate.
 
 The raw score is the only threshold input. There are no fix modes, no target
 thresholds, and no score-gap targeting.
@@ -56,7 +60,7 @@ terminal signal.
   validation, commit and push.
 - **`COMPLETE`** — every current finding carries a disposition, every applied
   text-only repair has author verification, every applied code or configuration
-  repair has a confirmed mutation check, and the quality commands passed.
+  repair has a confirmed mutation check, and the applicable quality gate passed.
   Continue to Step 3, including when the only applied repairs are
   author-verified text-only repairs.
 - **`MUTATION_UNPROVEN`** — an applied code or configuration repair (`fixed`, or
@@ -64,8 +68,8 @@ terminal signal.
   confirm. Preserve the affected finding IDs and continue to Step 5 without
   committing. A text-only repair never causes this outcome. A `declined` or
   `work-item-required` finding applies no repair and needs no proof.
-- **`QUALITY_FAILURES`** — the repository's quality commands still fail and the
-  fixer could not resolve them. Preserve the failed commands and continue to
+- **`QUALITY_FAILURES`** — a new quality failure persists after correction for an
+  orchestrated caller, or an unresolved quality command fails standalone. Preserve the failed commands and continue to
   Step 5 without committing.
 
   Leave the fixer's edits in the working tree. They are most of a repair, and
@@ -124,7 +128,9 @@ On success, capture the pushed commit SHAs.
 ## Step 5 — Return to the orchestrator
 
 Report the outcome, the pushed SHAs (or an empty list), and the work-item
-records. The orchestrator routes, in this order — the first match wins, so two
+records. For an orchestrated caller, when a fix is pushed, also return a
+`quality_result` with the pushed full `head_sha` and its
+`pre_existing_failures` from the fix log. The orchestrator routes, in this order — the first match wins, so two
 identical runs cannot end on different signals:
 
 1. The fix log leaves a current finding with no disposition, or the fixer

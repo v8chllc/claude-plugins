@@ -29,7 +29,7 @@ A corrective run is a new `run_id` on the same run issue that continues a pull r
 - **Implement.** New commits on the continued branch. History is never rewritten except by the rebase above. A release step the pull request already carries past the default branch, such as a version bump, counts for this run and is not repeated.
 - **Publish.** No new pull request. Return the continued one to draft and append a record naming it.
 - **Review and verification.** The run's review budget is its own, never what the earlier run spent. Review continues the pull request's own history: the review capability's recovered scope, a delta from the last reviewed head, stands, because every cycle is given the current plan and verification still covers every criterion. An unchanged head covered by the latest clean review takes the no-delta path below; a revised plan alone does not require another invocation. Only when the last reviewed head is no longer an ancestor of the branch, as after the rebase above, does the first review cover the full diff from `baseline`. Check every criterion anew, even when the head is unchanged. The one exception is a result carried forward under the next bullet.
-- **Verification carried forward.** In a corrective `feature-orchestrate` or `change-set-orchestrate` run, the fresh verifier carries forward a repository's latest verification result, the one whose URL the manager passed, when it confirms all of these at the source: the repository's current head equals the head that result names; its baseline equals the baseline recorded for that result's run; its repository issue body is unchanged since that result was posted; and that result's outcome is `pass`. The verifier then does not rerun that repository's own criteria, Regression Guards or quality commands. Joint criteria are always verified anew: every criterion on the run issue, and every criterion that names, or whose check runs against, more than one participating repository. A sponsor-judged row is carried forward only together with its paired criterion. A repository that misses any condition is verified in full. The verifier still posts a new result comment on the unchanged repository's pull request, with a row for every criterion and, in a feature run, the current complete frozen map. Each carried-forward row keeps its earlier disposition and links the result whose checks actually ran. `chore-orchestrate` carries nothing forward.
+- **Verification carried forward.** In a corrective `feature-orchestrate` or `change-set-orchestrate` run, the fresh verifier carries forward a repository's latest verification result, the one whose URL the manager passed, when it confirms all of these at the source: the repository's current head equals the head that result names; its baseline equals the baseline recorded for that result's run; its repository issue body is unchanged since that result was posted; that result's outcome is `pass`; and its carried-forward dispositions and baseline quality comparison satisfy the current proof contract. The verifier then does not rerun that repository's own criteria, Regression Guards or quality commands. Joint criteria are always verified anew: every criterion on the run issue, and every criterion that names, or whose check runs against, more than one participating repository. A sponsor-judged row is carried forward only together with its paired criterion. A repository that misses any condition is verified in full. The verifier still posts a new result comment on the unchanged repository's pull request, with a row for every criterion and, in a feature run, the current complete frozen map. Each carried-forward row keeps its earlier disposition and links the result whose checks actually ran. `chore-orchestrate` carries nothing forward.
 - **Terminal.** The run writes its own snapshot and retrospective; the retrospective names the run it continued.
 
 ## What each skill names
@@ -90,6 +90,48 @@ A run works in its sandbox: the workspace that holds its repository checkouts, w
 - **Setup first.** When a commit needs different dependencies or migrations, use the repository's documented setup. Record a check as unable to run only after that setup was tried in the sandbox.
 - **Isolated worktrees.** Create one, under the run scratch directory, only to break code on purpose, to use two commits at the same time, or for another stated reason the sandbox cannot do the check. Record the reason with the result.
 
+## Baseline quality
+
+In change-set, feature, and chore readiness, resolve the quality commands and
+baseline for every repository before implementation. In a new run this is the
+fetched default-branch head. For a corrective run it is the continued head's
+merge base with the fetched default branch. Run the profile's complete quality
+commands against that exact commit in its clean checkout, including documented
+setup when needed. Then restore the continued branch at the checked head when
+applicable. If a baseline command cannot complete after setup, stop
+`QUALITY_FAILURES` before implementation and name the repository and command.
+A command that completes and reports failing checks has a usable baseline.
+
+The manager records each repository's **baseline failure list** as
+`baseline_failures` in its entry in the coordination record. Each entry is
+`{"command":"<profile command>","error":"<stable failure identity>","file":"<repository-relative file, or null>"}`.
+Record every failing check or test. Include its test, check or diagnostic
+identifier and error detail needed to distinguish unrelated failures. Omit
+line and column numbers, absolute paths and volatile runtime text. Use a null
+file only when the command reports no file for the failure. Use `[]` for a
+completed baseline with zero failures, and `null` until the list is complete.
+Preserve the list in subsequent complete records for the same baseline.
+
+Compare head failures with the list by **error and file** while retaining the
+command for provenance and retry. A head failure absent from the list is new.
+**Re-run once** the failing command or test before counting a new failure.
+Count only new failures that persist. A matching head failure is pre-existing
+and leaves the gate passing. For example, the same diagnostic on a different
+line in the same file matches, while a different diagnostic in that file is new.
+Report both the persistent new failures and the remaining pre-existing
+failures at the tested head. A failed head command that still cannot complete
+after documented setup and the retry is a quality failure, since a completed
+check is needed for the comparison.
+
+The manager prepares the recorded list for the retained builder and gives it to
+the orchestrated consensus-review wrapper as a separate input. The wrapper
+passes it through the skill to its fixer. Independent verifiers and the chore
+check agent use the baseline SHA and run the baseline commands themselves.
+When verification cannot complete a baseline command, surface that command as
+`QUALITY_FAILURES`. Where corrective verification is carried forward, reuse the
+quality result at its identical head and baseline under the corrective-run
+contract.
+
 ## Run scratch directory
 
 Every temporary file a run writes lives in one directory, `.local/runs/<run_id>/`, under the directory the manager's session starts in: the prepared plan file, comment bodies written for `--body-file`, check scripts and their output, and any baseline or scratch checkout. No temporary file goes anywhere else, so one removal leaves nothing behind.
@@ -108,7 +150,7 @@ A marker comment on the run issue, **appended** at every phase change and whenev
 **change-set-orchestrate** run change-set-20260915T142530Z — phase `implement`
 
 <!-- orchestration-record
-{"workflow":"change-set-orchestrate","run_id":"change-set-20260915T142530Z","role":"manager","phase":"implement","repos":[{"name":"<owner/repo>","work_item":"<repository issue URL, or null>","baseline":"<sha>","branch":"<branch>","pull_request":null,"continues":null}],"plan":"<plan comment URL, or null>","plan_accepted":true,"relays":[{"approved_at":"2026-09-15T14:24:00Z","draft":null,"summary":"<what direction changed>"}],"deferred":[],"updated":"2026-09-15T14:25:30Z"}
+{"workflow":"change-set-orchestrate","run_id":"change-set-20260915T142530Z","role":"manager","phase":"implement","repos":[{"name":"<owner/repo>","work_item":"<repository issue URL, or null>","baseline":"<sha>","baseline_failures":[],"branch":"<branch>","pull_request":null,"continues":null}],"plan":"<plan comment URL, or null>","plan_accepted":true,"relays":[{"approved_at":"2026-09-15T14:24:00Z","draft":null,"summary":"<what direction changed>"}],"deferred":[],"updated":"2026-09-15T14:25:30Z"}
 -->
 ```
 
@@ -118,6 +160,7 @@ A marker comment on the run issue, **appended** at every phase change and whenev
 - `plan` links the current plan revision. The plan's text lives only in that comment.
 - **Clean-review coverage and no-delta record.** On resumption, reconcile any posted review without a completion record as described below before applying this rule. The current pull request head is covered only when it equals the reviewed head SHA named by the latest clean review comment on that pull request. Identify completed reviews from the manager-owned coordination records across runs on this pull request, in record-append order; the last completed review wins across reviewers and capabilities. Under `consensus-review`, a clean result requires a posted final-cycle comment URL and a terminal `REVIEW_COMPLETE` with a clean status or a `REVIEW_COMPLETE_WITH_FINDINGS` whose returned findings are all `declined` or `deferred` in the posted disposition comment that the advisory handoff below requires. Under `agent-tooling-review`, a clean result requires the latest posted cycle report at the current full head, its successful terminal signal, no open blocking or major finding, and a terminal disposition for findings outside the Noted list across all cycles, as `agent-tooling-review-loop.md` defines. `NO_DIFF`, an acknowledgment, a pending review, and any other `REVIEW_COMPLETE_WITH_FINDINGS` result never establish coverage. If the latest completed review’s result, head, or comment identity is missing or ambiguous, treat the head as uncovered. A clean review of an older head cannot cover a different current head, and an earlier clean comment cannot override a later review that changed the review state. Before starting a review invocation, the manager checks that identity and, when it matches, appends a distinct no-delta comment to the pull request naming the covering review comment URL and the unchanged head SHA. This is a no-delta record, not a review cycle or a new review comment; it does not count toward the review budget. Link the no-delta URL in the visible text of the next complete coordination record, without changing the record schema. For a revised plan, compare the unchanged pull request diff against every revised criterion, record the comparison and plan revision in that no-delta comment, and proceed to verification only if the diff still satisfies the plan. The sponsor may explicitly order a fresh review of the unchanged head; record that direction and use the normal review invocation gate. A moved or uncovered head requires review.
 - `relays` is an append-only list of sponsor relays received by this manager, each `{"approved_at":"<UTC timestamp>","draft":"<path, or null>","summary":"<what direction changed>"}`. The next coordination record after receipt includes the new entry and preserves earlier ones. The status block for that turn names the same relay. The supervisor's local verbatim relay log is separate from this published summary.
+- The baseline failure list is part of each delivery repository entry after readiness. See Baseline quality.
 - `continues` names the earlier run and head a corrective run continues, or `null`; see Corrective run.
 - `updated` is the UTC time the marker is written, read from the clock at write time (`date -u +%Y-%m-%dT%H:%M:%SZ`), never estimated or copied from an earlier record.
 - `deferred` holds manager-owned records of scope pushed out of this run:
@@ -177,7 +220,7 @@ repository work item into a separate, non-empty readable scratch file. Label
 each source with its issue URL, preserve its wording and `AC-n` identifiers
 verbatim, and omit only absent sections. Include any shared criteria and guards
 from the run issue alongside the repository sections. Pass this file as the
-skill's criteria and guards input. Remove the prepared files with `rm -- <file>`
+skill's criteria and guards input. Also pass the repository's recorded baseline failure list as a separate `baseline_failures` input to the wrapper and skill. A missing or incomplete list stops dispatch. Remove the prepared files with `rm -- <file>`
 when the review returns or dispatch is abandoned. For agent-tooling-review,
 recover the next cycle number through the capability's bundled poster before
 each cycle dispatch as `agent-tooling-review-loop.md` defines.
@@ -230,11 +273,19 @@ Each pull request links both ways:
 - A `## Builder choices` section. Include one bullet per choice stating what the builder chose and what it did not choose, or `None` when there are no choices. Builders report choices to the manager, who updates the section before the next review or verification.
 - One plain line naming the run issue: `Run: <run issue URL>`. Never a closing keyword: a cross-repository keyword closes the run issue when the first pull request of a pair merges.
 
+Maintain a `## Pre-existing failures` section listing the remaining baseline
+failures at the current pull request head by command, error and file. Omit the
+section when no pre-existing failures remain. At publication use the builder's
+current-head quality results. Refresh it from current-head quality results
+after a repair or new proof, including when the consensus-review fixer changes
+the head. Read the current head and remaining failures from the applicable
+role result before updating the body.
+
 ## Verification comment
 
-Each skill names the comment its verifier or check agent posts, and the terminal snapshot links its full URL as `verification_comment`. Every full proof comment carries exactly one `orchestration-result` marker with `run_id`, `role`, `kind`, `head_sha`, `outcome`, and `criteria`. `kind` is `verification` with `role: verifier` for change-set and feature, or `check` with `role: check_agent` for chore. `outcome` is `pass` or `fail` for feature, change-set, and chore, according to their full table. `criteria` is an ordered array with exactly one entry per current `AC-n`: `{"id":"AC-1","disposition":"pass|gap|fail|not_verified|underived|pending_sponsor","question":null}`. A `pending_sponsor` entry has its exact nonempty sponsor question instead of `null`. The marker's dispositions agree with the visible current-head table; regression guards and quality commands stay in that table, outside `criteria`. A feature result also includes `frozen_commits`, the full participating commit map; `head_sha` equals this pull request's entry. Feature criterion and coverage rows show their human-readable source issue `owner/repo#n` beside local `AC-n` in the visible result comment, outside the marker. A superseding full proof gets a new marker. A correction that changes no disposition is not posted. A correction that changes a disposition, or evidence at a new head, requires a full result comment with its own marker. The posting role writes its own body to a file, posts it with `--body-file`, and reads the posted body back; the manager never authors evidence. A failed post or read-back stops `BLOCKED`. A comment is never edited or deleted. For feature runs, the fresh verifier returns one result URL per affected pull request, the frozen commit map, and `pass` or `fail`. The manager verifies each returned URL and head before recording it. For change-set and chore, route only from the returned full proof comment URL, never the latest comment.
+Each skill names the comment its verifier or check agent posts, and the terminal snapshot links its full URL as `verification_comment`. Every full proof comment carries exactly one `orchestration-result` marker with `run_id`, `role`, `kind`, `head_sha`, `outcome`, and `criteria`. `kind` is `verification` with `role: verifier` for change-set and feature, or `check` with `role: check_agent` for chore. `outcome` is `pass` or `fail` for feature, change-set, and chore, according to their full table. `criteria` is an ordered array with exactly one entry per current `AC-n`: `{"id":"AC-1","disposition":"pass|fail|not_verified|pending_sponsor","question":null}`. A `pending_sponsor` entry has its exact nonempty sponsor question instead of `null`. The marker's dispositions agree with the visible current-head table; regression guards and quality commands stay in that table, outside `criteria`. A feature result also includes `frozen_commits`, the full participating commit map; `head_sha` equals this pull request's entry. Feature criterion rows show their human-readable source issue `owner/repo#n` beside local `AC-n` in the visible result comment, outside the marker. A superseding full proof gets a new marker. A correction with unchanged dispositions and reasons is not posted. A correction that changes a disposition, or evidence at a new head, requires a full result comment with its own marker. The posting role writes its own body to a file, posts it with `--body-file`, and reads the posted body back; the manager never authors evidence. A failed post or read-back stops `BLOCKED`. A comment is never edited or deleted. For feature runs, the fresh verifier returns one result URL per affected pull request, the frozen commit map, and `pass` or `fail`. The manager verifies each returned URL and head before recording it. For change-set and chore, route only from the returned full proof comment URL, never the latest comment.
 
-For change-set or feature, an explicit same-run correction may return `proof_disposition: unchanged` and the already accepted full proof URL or URLs without posting. The manager supplies those exact URLs when assigning the correction. Use this return only after reading back the existing full proofs, corroborating the same run, pull requests, full heads and frozen map where applicable, and confirming that the corrected check preserves every row identity and disposition, including pending sponsor questions and environments, and any coverage and guard outcomes. The manager reads the same URLs back again, validates their identities against the live heads and uses their existing dispositions for routing. A new verification, a new head or a changed disposition requires a full proof with `proof_disposition: posted`. Failed lookup, failed post, missing or mismatched identity, or an unspecified no-post return remains `BLOCKED`.
+For change-set or feature, an explicit same-run correction may return `proof_disposition: unchanged` and the already accepted full proof URL or URLs without posting. The manager supplies those exact URLs when assigning the correction. Use this return only after reading back the existing full proofs, corroborating the same run, pull requests, full heads and frozen map where applicable, and confirming that the corrected check preserves every row identity and disposition, including undecidable reasons and pending sponsor questions and environments, and any guard and quality outcomes. The manager reads the same URLs back again, validates their identities against the live heads and uses their existing dispositions for routing. A changed `not_verified` reason also requires a full proof. A new verification, a new head or a changed disposition requires a full proof with `proof_disposition: posted`. Failed lookup, failed post, missing or mismatched identity, or an unspecified no-post return remains `BLOCKED`.
 
 `spike-orchestrate` opens no pull request. Its check agent posts the result on the run issue, and its overlay defines the marker's fields in place of `head_sha` and `criteria`. The posting, read-back and never-edited rules above still apply.
 
@@ -276,11 +327,18 @@ terminal snapshot and makes no independent current-head code claim. The snapshot
 
 ## Feature participating-set identity
 
-For `feature-orchestrate`, the manager adds `frozen_commits` to complete coordination records and the terminal snapshot: a sorted map of every participating full `owner/repo` name to full 40-character SHAs, or `null` before freeze. Each repository entry has `frozen_sha`, `outcome`, and `result_comment_url`; the latter two are `null` before verification. Feature records carry top-level `waiting_on: null` or a sponsor exception question. When non-null, `frozen_sha` equals its map entry and the result URL points to the verifier's comment at that map. `slices` is an ordered list of repository and commit pairs. The terminal snapshot includes `outcome`, the verifier's `verification_comment` URL, and every `pending_sponsor` row and question. Any participating head change invalidates verification at the old head.
+For `feature-orchestrate`, the manager adds `frozen_commits` to complete coordination records and the terminal snapshot: a sorted map of every participating full `owner/repo` name to full 40-character SHAs, or `null` before freeze. Each repository entry has `frozen_sha`, `outcome`, and `result_comment_url`; the latter two are `null` before verification. Feature records carry top-level `waiting_on: null` or a sponsor question. When non-null, `frozen_sha` equals its map entry and the result URL points to the verifier's comment at that map. `slices` is an ordered list of repository and commit pairs. The terminal snapshot includes `outcome`, the verifier's `verification_comment` URL, and every `pending_sponsor` row and question. Any participating head change invalidates verification at the old head.
 
 Every changed head requires a new current-head review. Re-freeze all participating heads before verification. Documentation changes re-verify affected criteria and paired sponsor rows, while product-code changes receive full applicable verification.
 
-A `gap` or `not_verified` criterion or coverage row keeps all pull requests draft pending a sponsor exception. The manager posts a complete coordination record with `waiting_on` and links to the current proof comments, then obtains and reads back an `orchestration-decision` marker identifying amendment, reasoned override, or stop. An override binds the exact rows, their dispositions, and current heads. A changed head or named row disposition requires a fresh decision, subject to the supervisor renewal allowed under "Sponsor decision marker" below. Amendment returns to verification of the amended criterion. Only a read-back override permits merge-ready with a named unresolved row. There is no routine merge route for unresolved proof.
+A check-decided `not_verified` row never keeps a pull request in draft. List each such row
+and its reason in the visible verification comment and terminal output for
+pre-merge review. A failed criterion, failed guard, or persistent new quality
+failure follows that workflow's existing repair or stop route. Sponsor-judged
+rows still require `pending_sponsor` with the passing pair and any required
+reachability evidence before merge-ready. If a sponsor row lacks those
+prerequisites, follow the sponsor prerequisite failure route in
+`verification-base.md`.
 
 ## Sponsor decision marker
 
@@ -301,15 +359,7 @@ Never re-issue a decision or result marker only to fix its format when its meani
 -->
 ```
 
-For a proof override, the manager's marker takes this form (using `heads` instead of `repository` and `head_sha` for a multi-repository decision):
-
-```text
-<!-- orchestration-decision
-{"run_id":"<run_id>","role":"manager","id":"D-3","repository":"<owner/repo>","head_sha":"<current full SHA>","decision":"<sponsor choice; each affected row with source issue owner/repo#n, AC-n, and disposition>","choice":"override","reason":"<nonempty sponsor rationale>","binds":"process","amends":null,"source":{"kind":"comment","url":"<sponsor comment URL>"},"decided_at":"<UTC>","written":"<UTC>"}
--->
-```
-
-For a manager-witnessed answer, set `role` to `manager` and use the same schema. A proof override adds `choice: "override"` and `reason` (the sponsor's nonempty rationale). Its `decision` text names each affected criterion or coverage row with its source issue `owner/repo#n` beside local `AC-n`, plus its disposition from the current full result; no structured row identifiers are required. It uses `binds: "process"` and `amends: null` unless the sponsor also edits a criterion; an amendment is a separate `choice: "amend"` marker with the edited issue URL, and a stop uses `choice: "stop"`. For an override, bind `head_sha` or `heads` to every affected current full head SHA. Before accepting the marker and again before merge-ready, compare each named source issue, local criterion, coverage kind where applicable, and disposition with the visible current-head result comment and require an override-eligible disposition: a feature criterion row may be `gap` or `not_verified`, a feature coverage row may be `gap` or `not_verified`, and a change-set criterion row may be `not_verified` or `underived`. Reject `pass`, `fail`, `pending_sponsor`, and `skipped`, and reject any other disposition not explicitly allowed for that workflow and row type. Compare every recorded head and named row disposition with the current proof. A new full result at the same heads that gives every named row the same disposition keeps the override. A changed head or any changed named row disposition invalidates the override. Obtain a new sponsor decision or, when only a rebase that changed no code moved the head, the renewal under the supervise skill. Do not interpret the generic `decision` text as an override when these fields are absent.
+For a manager-witnessed answer, set `role` to `manager` and use the same schema.
 For a decision tied to one reviewed pull request head, including a finding
 escalation against `reviewed_sha`, set `repository` to that full `owner/repo`
 and `head_sha` to the exact full 40-character reviewed SHA. A later head does
@@ -323,5 +373,5 @@ decision's posting time, source URL, repository alone, or a later snapshot.
 runs. `binds` is `criterion`, `guard`, or `process`; the first two require
 `amends` to name the sponsor-approved edited issue. For `process`, `amends`
 names the issue whose process text was edited, or is `null` when none was. `source` is a
-sponsor comment URL, the original marker's URL for a renewed override, or `{"kind":"session"}`. The marker records a witnessed
+sponsor comment URL or `{"kind":"session"}`. The marker records a witnessed
 choice; the role field and comment author do not authenticate or grant authority.

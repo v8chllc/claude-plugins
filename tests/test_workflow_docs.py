@@ -1032,13 +1032,10 @@ def test_finding_policy_retired_sponsor_additional_review() -> None:
 
 
 def test_the_claude_feature_continuation_lets_every_sponsor_action_wait() -> None:
-    """A surviving proof gap can wait for a sponsor exception."""
+    """Only defined sponsor actions end an active turn."""
     text = read(CLAUDE_FEATURE_SKILL)
     assert "the four escalations" not in text
-    assert (
-        "a sponsor exception for a surviving or uncloseable verification row among them"
-        in text
-    )
+    assert "only the actions requiring the sponsor above qualify" in text
 
 
 def test_only_the_last_pull_request_of_a_split_unit_closes_its_issue() -> None:
@@ -1302,6 +1299,7 @@ VERIFIER_IDENTIFIERS = [
     "repository",
     "pull request number",
     "head SHA",
+    "recorded baseline SHA",
 ]
 
 
@@ -1320,14 +1318,10 @@ VERIFIER_IDENTIFIERS = [
         ]
     ],
 )
-def test_p1_the_verifier_gets_the_same_five_identifiers(
+def test_change_set_verifier_handoff_uses_recorded_identifiers(
     path: Path, lead: str, stop: str
 ) -> None:
-    """Preservation. Already true before PM-13; this does not fail at that
-    baseline. The step, the agent, and the comment's Inputs line name the same
-    five identifiers, `run_id` among them. The Inputs line shortens "pull request
-    number" to "pull request" and may list more after them; the step and the
-    agent list exactly these five."""
+    """Check that independent proof retains the baseline identity across a rebase."""
     listed = identifier_list(read(path), lead, stop)
     if path not in CHORE_VERIFICATION_COMMENTS:
         assert len(listed) == len(VERIFIER_IDENTIFIERS), f"{rel(path)} lists {listed}"
@@ -1819,7 +1813,7 @@ def test_r4_the_row_placeholder_carries_the_replacement_note(comment: Path) -> N
 # Run chore-20261007T132418Z (PM-10) broke each one: the manager ran
 # consensus-review in its own context and copied one repository's report into
 # the other's (PM-80), a criterion that held at the baseline could only end
-# `underived` (F-3), a pair's verifiers dispositioned one criterion two ways
+# proof drift (F-3), a pair's verifiers dispositioned one criterion two ways
 # (F-5), a verifier posted `@/tmp/...` as a comment body (F-7), and a criterion
 # relied on deferrals the issues never named (F-4).
 
@@ -1901,8 +1895,8 @@ def test_review_is_delegated_to_a_fresh_review_agent(skill: Path) -> None:
             "the pull request number, the validated head SHA, the run ID and "
             "invocation number, the prepared plan file and its source URL, the "
             "manager-prepared `deferred` input "
-            "filtered to this repository and run-wide entries, and the readable "
-            "criteria-and-guards file"
+            "filtered to this repository and run-wide entries, the readable "
+            "criteria-and-guards file, and the prepared baseline failure list"
         ),
         "exactly as that skill defines",
         "the cycle comment URLs, the final status, and the skill's signal",
@@ -1963,8 +1957,7 @@ def test_the_claude_review_agent_can_invoke_the_skill(role: str) -> None:
 
 @pytest.mark.parametrize("skill", CHORE_SKILLS, ids=rel)
 def test_regression_guards_are_not_criteria(skill: Path) -> None:
-    """New guard (F-3). A criterion that holds at the baseline can never fail
-    there, so the verifier could only leave it `underived`."""
+    """Report guards outside criterion dispositions and preserve their evidence."""
     text = read(skill)
     for term in (
         "Regression Guards section",
@@ -1974,11 +1967,6 @@ def test_regression_guards_are_not_criteria(skill: Path) -> None:
         "A guard needs no baseline failure",
     ):
         assert term in text, f"{rel(skill)} does not state: {term}"
-    readiness = workflow_step(skill, "Readiness")
-    assert "already holds before the change" in readiness
-    assert "regression guard" in readiness, (
-        f"{rel(skill)} step Readiness does not flag baseline-held criteria"
-    )
 
 
 GUARD_SURFACES = [
@@ -2517,11 +2505,10 @@ def test_shared_check_is_bound_before_verification_and_covers_every_head(
     """Bind one shared check and fail closed across applicable heads."""
     verify = workflow_step(skill, "Verify")
     assert "Before verification, bind one check to each shared criterion" in verify
-    assert "accepted plan's evidence-plan check" in verify
-    assert "first verifier's check" in verify
+    assert "first verifier's choice" in verify
     assert "recorded heads" in verify
     assert "never a sibling checkout path or summary" in verify
-    assert "`not_verified` in every applicable proof comment" in verify
+    assert "`not_verified` with its reason in every applicable proof comment" in verify
     assert "joint check that exercises the repositories together" in verify
 
 
@@ -2585,7 +2572,7 @@ def test_verifier_identity_covers_full_proof_and_no_post(agent: Path) -> None:
     assert "Return the full comment's own URL as `proof_comment_url`" in output
     assert "untyped no-post result returns no new proof identity" in output
     assert "`proof_disposition: unchanged`" in output
-    assert "A correction that changes no disposition is not posted" in output
+    assert "shared unchanged-proof rule for reusing an existing comment" in output
 
 
 @pytest.mark.parametrize("port", (".",))
@@ -2651,12 +2638,12 @@ def test_chore_check_agent_owns_final_head_proof(port: str) -> None:
 
 @pytest.mark.parametrize("port", (".",))
 def test_all_workflows_resolve_required_issue_sections(port: str) -> None:
-    expected = {
-        "feature-orchestrate": ("Evidence Plan", "Out of Scope", "Regression Guards"),
-        "change-set-orchestrate": ("(changed)", "evidence statement", "Out of Scope"),
-        "chore-orchestrate": ("Acceptance Criteria", "Regression Guards"),
-    }
-    for workflow, sections in expected.items():
+    sections = ("Acceptance Criteria", "Regression Guards", "Out of Scope")
+    for workflow in (
+        "feature-orchestrate",
+        "change-set-orchestrate",
+        "chore-orchestrate",
+    ):
         manager = read(WORKSPACE_ROOT / port / "skills" / workflow / "SKILL.md")
         assert (
             "At resolve, check presence in each repository work item issue" in manager
@@ -2708,29 +2695,21 @@ def test_i4_feature_freeze_verify_and_head_change(port: str) -> None:
         "one fresh" in manager
         and "independent of every builder and reviewer" in manager
     )
-    assert "Sandbox section" in manager and "Regression Guard commands" in manager
+    assert "Sandbox section" in manager and "Regression Guard checks" in manager
     assert "Compare every live head" in manager
     assert "Any changed head returns through review before freeze" in manager
     assert "posts its own result" in manager
-    assert "coverage check" in manager.lower()
-    assert "Every new or modified test case" in verification
+    assert "one check per shared criterion" in verification
     assert "canonical fixture" in verification.lower()
     assert "gh pr comment --body-file" in read(verifier)
 
 
 @pytest.mark.parametrize("port", (".",))
-def test_feature_verification_baseline_load_failure_and_paired_gap(
+def test_feature_verification_requires_sponsor_pair_evidence(
     port: str,
 ) -> None:
     root = WORKSPACE_ROOT / port / "skills/feature-orchestrate"
     verification = read(root / "references/verification.md")
-    coverage = verification.split("## Coverage check", 1)[1].split("## Outcome", 1)[0]
-    assert (
-        "When a new or modified test suite cannot load on old code only because "
-        "it imports modules the change adds, each of its mapped test cases counts "
-        "as failing on old code; any other load failure on old code leaves the "
-        "second row `not_verified`."
-    ) in coverage
     sponsor = next(
         paragraph
         for paragraph in verification.split("\n\n")
@@ -2776,7 +2755,7 @@ def test_i4_feature_result_and_signals(port: str) -> None:
     assert "**Outcome:** pass | fail" in comment
     assert "| Criterion | Verdict | Locator |" in comment
     assert "**Regression Guards:**" in comment
-    assert "**Gaps and suggested tests:**" in comment
+    assert "**Not verified:**" in comment
     assert "Full output" in comment and "Excerpt" in comment
     assert "[… <n> lines omitted]" in comment
     assert "A summary never stands in for output" in comment
@@ -2872,8 +2851,8 @@ def test_am1_required_writers_in_both_ports(port: str) -> None:
             assert '"frozen_commits"' in result
         if workflow == "chore-orchestrate":
             assert (
-                "every criterion, Regression Guard, and profile quality command passes"
-                in result
+                "every criterion passes, every Regression Guard holds, "
+                "and the quality gate passes" in result
             )
     for copy in vendored_copies("run-state.md"):
         assert read(copy) == read(RUN_STATE)
@@ -2885,10 +2864,6 @@ def test_i4_supervisor_decision_and_preserved_interrupts(port: str) -> None:
     supervisor = read(root / "SKILL.md")
     rules = read(root / "references/interrupt-rules.md")
     assert "## Sponsor decision record" in supervisor
-    assert (
-        "recorded sponsor exception for a surviving or uncloseable verification row"
-        in supervisor
-    )
     assert "sponsor-approved literal edit" in supervisor
     assert "## Evidence-review recovery triage" not in supervisor
     assert "I-6" in rules and "I-7" in rules
@@ -2963,14 +2938,13 @@ def test_i4_feature_terminal_signals_use_verifier_verdicts(port: str) -> None:
         if line.startswith("| `DEPENDENCY_MISSING`")
     )
     assert "reproduced product defect or broken guard" in failed
-    assert "unresolved `gap` or `not_verified` requires a sponsor exception" in failed
-    assert "underived" not in failed
+    assert "a sponsor prerequisite is unavailable" in failed
     assert "review capability" in dependency
     assert "evidence-review" not in dependency
 
 
 @pytest.mark.parametrize("port", (".",))
-def test_feature_sponsor_exception_precedes_merge_ready(port: str) -> None:
+def test_feature_merge_ready_accepts_undecidable_check_decided_rows(port: str) -> None:
     root = WORKSPACE_ROOT / port / "skills/feature-orchestrate"
     records = (
         read(root / "SKILL.md")
@@ -2978,26 +2952,16 @@ def test_feature_sponsor_exception_precedes_merge_ready(port: str) -> None:
         .split("## Supervision", 1)[0]
     )
     assert "top-level `frozen_commits`" in records
-    assert "nullable `waiting_on` checkpoint field" in records
+    assert "nullable `waiting_on` sponsor checkpoint field" in records
     verify_step = workflow_step(root / "SKILL.md", "Verify")
     ready_step = workflow_step(root / "SKILL.md", "Merge-ready")
-    assert ("A `gap` or `not_verified` criterion or coverage row") in verify_step
-    assert "`orchestration-decision` marker and read back" in verify_step
+    assert "sponsor prerequisite failure route" in verify_step
+    assert "each `not_verified` row with its reason" in verify_step
+    assert "check-decided row must be `pass` or `not_verified`" in ready_step
+    state = " ".join(read(RUN_STATE).split())
     assert (
-        "amend the criterion, override the exact rows with a reason, or stop"
-        in verify_step
+        "check-decided `not_verified` row never keeps a pull request in draft" in state
     )
-    assert "requires that exception before merge-ready" in ready_step
-    assert (
-        "Keep all participating pull requests" not in ready_step
-        or "draft" in ready_step
-    )
-    state = read(RUN_STATE)
-    assert (
-        "An override binds the exact rows, their dispositions, and current heads"
-        in state
-    )
-    assert "review invocation gate" in state
 
 
 @pytest.mark.parametrize("port", (".",))
@@ -3018,7 +2982,7 @@ def test_corrective_run_preserves_change_set_routing_and_comment_rules(
         "differing dispositions are valid results",
         "Apply the disposition-specific routes below to each result",
         "stop `BLOCKED`, naming the criterion and every applicable comment",
-        "A `not_verified` or `underived` row keeps the pull request draft",
+        "List `not_verified` rows and their reasons",
         "Any repair commit requires a new current-head review before verification",
     ):
         assert rule in verify
@@ -3027,7 +2991,8 @@ def test_corrective_run_preserves_change_set_routing_and_comment_rules(
         "The verifier reads every collapsed section",
         "`Full output` or `Excerpt`",
         "`[… <n> lines omitted]`",
-        "A correction with unchanged dispositions is not posted",
+        "A correction with unchanged proof under the shared run-state "
+        "rule is not posted",
     ):
         assert rule in comment
 
@@ -3043,7 +3008,9 @@ def test_corrective_run_preserves_claude_review_budget_and_verifier_tools() -> N
 
 
 @pytest.mark.parametrize("port", (".",))
-def test_pm237_verification_routes_are_pinned_in_both_ports(port: str) -> None:
+def test_verification_keeps_sponsor_prerequisites_and_reduced_dispositions(
+    port: str,
+) -> None:
     skills = WORKSPACE_ROOT / port / "skills"
     feature = read(skills / "feature-orchestrate/SKILL.md")
     change = read(skills / "change-set-orchestrate/SKILL.md")
@@ -3052,41 +3019,25 @@ def test_pm237_verification_routes_are_pinned_in_both_ports(port: str) -> None:
     change_result = read(
         skills / "change-set-orchestrate/references/verification-comment.md"
     )
-    supervisor = read(skills / "supervise/SKILL.md")
-    feature_agent = read(
-        skills / "feature-orchestrate/agents/verify-agent.md"
-        if port == "codex"
-        else WORKSPACE_ROOT / "agents/feature-verify-agent.md"
-    )
     change_agent = read(
         skills / "change-set-orchestrate/agents/verify-agent.md"
         if port == "codex"
         else WORKSPACE_ROOT / "agents/change-set-verify-agent.md"
     )
 
-    # Proof gaps still require an explicit exception.
-    assert "A `gap` or `not_verified` criterion or coverage row" in feature
-    assert "`orchestration-decision` marker and read back" in feature
-    assert "override the exact rows with a reason, or stop" in feature
-    assert "recorded sponsor exception for a surviving or uncloseable" in supervisor
-
-    # AC-3: the retired outcome, signal, and record field cannot reappear.
-    retired = ("pass_with_gaps", "READY_WITH_GAPS", "gap_decision")
-    for text in (
-        feature,
-        change,
-        feature_verify,
-        feature_result,
-        change_result,
-        feature_agent,
-        change_agent,
-        supervisor,
-        read(RUN_STATE),
-    ):
-        assert all(token not in text for token in retired)
+    for candidate in (feature, change):
+        assert "sponsor prerequisite failure route" in candidate
+    for reference in (feature_result, change_result):
+        marker = re.search(r"<!-- orchestration-result\n(\{.+\})\n-->", reference)
+        assert marker
+        dispositions = json.loads(marker.group(1))["criteria"][0]["disposition"]
+        assert set(dispositions.split("|")) == {
+            "pass",
+            "fail",
+            "not_verified",
+            "pending_sponsor",
+        }
     assert "**Outcome:** pass | fail" in feature_result
-
-    assert "read-back `orchestration-decision` sponsor exception" in change
 
     # AC-5 and AC-6: pair disposition and paired re-verification agree.
     base = read(CONTRACTS_DIR / "verification-base.md")
@@ -3095,8 +3046,8 @@ def test_pm237_verification_routes_are_pinned_in_both_ports(port: str) -> None:
         in base
     )
     assert (
-        "Otherwise give the sponsor row `not_verified`, cite the paired criterion"
-        in base
+        "Otherwise give the sponsor row `not_verified`" in base
+        and "cite the paired criterion" in base
     )
     assert (
         "whenever a paired criterion is re-verified, re-verify its sponsor-judged row"
@@ -3204,7 +3155,10 @@ def test_i5_change_set_verification_reference_is_complete(port: str) -> None:
     assert reference.count("<!-- orchestration-result") == 1
     assert "**Supersedes:**" in reference
     assert "a verification at a new head, posts a full superseding comment" in reference
-    assert "A correction with unchanged dispositions is not posted" in reference
+    assert (
+        "A correction with unchanged proof under the shared run-state "
+        "rule is not posted" in reference
+    )
 
 
 def test_i5_retires_all_review_route_copies_and_stale_boundaries() -> None:
@@ -3262,11 +3216,11 @@ def test_sponsor_judgement_workflow_routes_and_reports(port: str) -> None:
     feature = read(root / "feature-orchestrate/SKILL.md")
     chore = read(root / "chore-orchestrate/SKILL.md")
     assert (
-        "every check-decided criterion is `pass` and each "
+        "every check-decided criterion is `pass` or `not_verified` and each "
         "sponsor-judged criterion is `pending_sponsor`"
     ) in change
     assert (
-        "Every check-decided row must be `pass` and every "
+        "Every check-decided row must be `pass` or `not_verified` and every "
         "sponsor-judged row `pending_sponsor`"
     ) in feature
     assert "create no sponsor checkpoint in this run" in feature
@@ -3298,85 +3252,12 @@ def test_change_set_verifier_limits_prior_proof_to_relevant_rows() -> None:
     assert "only when needed for `Supersedes` and row-replacement fields" in agent
     assert "carry forward corrective-run evidence" in agent
     assert "exact URL supplied for an explicit same-head correction" in agent
-    assert "fails against the baseline" in agent
+    assert "Run each check at the baseline" in agent
+    assert "`already held at baseline`" in agent
     assert "Obtain the effective commands independently" in agent
     assert "name the source that supplied them" not in agent
     assert "**Quality commands:** <each command>" in read(VERIFICATION_COMMENT)
     assert "**Dispositions at <short sha>:**" not in read(VERIFICATION_COMMENT)
-
-
-def test_pm237_override_marker_binds_current_heads_and_row_dispositions() -> None:
-    state = read(RUN_STATE)
-    assert 'proof override adds `choice: "override"`' in state
-    assert "`row_ids`" not in state
-    assert (
-        "affected criterion or coverage row with its source issue `owner/repo#n`"
-        in state
-    )
-    assert "result_comment_urls" not in state
-    assert "`reason` (the sponsor's nonempty rationale)" in state
-    assert 'It uses `binds: "process"` and `amends: null`' in state
-    assert "same disposition keeps the override" in state
-    assert (
-        "A changed head or any changed named row disposition invalidates the override"
-        in state
-    )
-
-
-@pytest.mark.parametrize(
-    ("row_type", "accepted"),
-    (
-        ("feature criterion row", "`gap` or `not_verified`"),
-        ("feature coverage row", "`gap` or `not_verified`"),
-        ("change-set criterion row", "`not_verified` or `underived`"),
-    ),
-)
-def test_pm237_override_marker_accepts_only_planned_dispositions(
-    row_type: str, accepted: str
-) -> None:
-    state = read(RUN_STATE)
-    assert f"a {row_type} may be {accepted}" in state
-    rejected_clause = state.split("Reject ", 1)[1].split(
-        "Compare every recorded head", 1
-    )[0]
-    for rejected in ("pass", "fail", "pending_sponsor", "skipped"):
-        assert f"`{rejected}`" in rejected_clause
-    assert "not explicitly allowed for that workflow and row type" in state
-
-
-@pytest.mark.parametrize("port", (".",))
-def test_pm237_coverage_rows_remain_visible_without_structured_ids(port: str) -> None:
-    root = WORKSPACE_ROOT / port / "skills/feature-orchestrate/references"
-    verification = read(root / "verification.md")
-    result = read(root / "result-comment.md")
-    state = read(RUN_STATE)
-    coverage = verification.split("## Coverage check", 1)[1].split("## Outcome", 1)[0]
-    assert re.findall(r"^\| `([a-z-]+)` \|", coverage, re.MULTILINE) == [
-        "frozen-tests",
-        "old-code-tests",
-    ]
-    assert "A skipped row still states its reason" in verification
-    assert "| Source issue | Criterion | Verdict | Locator |" in result
-    assert (
-        "| Source issue | Criterion | Coverage kind | Disposition | Locator |" in result
-    )
-    assert (
-        "The visible Coverage check table carries every applicable coverage kind"
-        in result
-    )
-    assert '"coverage":' not in result
-    assert '"id":"AC-1"' in result
-    assert (
-        "Feature criterion and coverage rows show their human-readable source issue"
-        in state
-    )
-    assert (
-        "compare each named source issue, local criterion, coverage "
-        "kind where applicable, and disposition with the visible "
-        "current-head result"
-    ) in state
-    for copy in vendored_copies("run-state.md"):
-        assert read(copy) == state
 
 
 @pytest.mark.parametrize("port", (".",))
@@ -3387,13 +3268,10 @@ def test_pm237_duplicate_feature_ac1_rows_keep_source_issue(port: str) -> None:
     state = read(RUN_STATE)
     assert "Two source issues\nmay each have `AC-1`" in verification
     assert "`owner/alpha#11` and `owner/beta#22` both define `AC-1`" in result
+    assert "two distinct visible rows, one under each source issue" in result
+    assert result.count("| `<owner/repo#n>` | AC-1 |") == 1
     assert (
-        "two distinct visible rows, one under each source issue, in both tables"
-        in result
-    )
-    assert result.count("| `<owner/repo#n>` | AC-1 |") == 2
-    assert (
-        "each affected criterion or coverage row with its source issue `owner/repo#n`"
+        "Feature criterion rows show their human-readable source issue `owner/repo#n`"
         in state
     )
 
@@ -3438,34 +3316,25 @@ def preflight_rule_clauses(port: str, artifact: str) -> dict[str, tuple[str, ...
                     "branch or pull request"
                 ),
                 (
-                    "Running a criterion's check in the repository's checkout is "
+                    "Running profile quality commands in the repository's checkout is "
                     "not a write"
                 ),
                 "terminal publication",
             ),
         }
-        if not artifact.startswith("feature-"):
-            rules.update(
-                {
-                    "AC-8": (
-                        "a criterion whose check already passes at the baseline",
-                        "ends `NEEDS_REFINEMENT` and belongs in Regression Guards",
-                        "clauses inside a longer criterion",
-                    ),
-                    "AC-9": (
-                        "in the repository's checkout at the default branch head",
-                        "a checkout not clean at that head is itself a failed check",
-                        "fails at the baseline for its own reason",
-                        "not because it matches nothing",
-                        "run the baseline check at the default branch head",
-                        "in the repository's own checkout under the Sandbox section",
-                        "then check out the continued branch at the "
-                        "earlier snapshot's head",
-                        "No second checkout is needed",
-                        "does not replace the corrective run's merge-base baseline",
-                    ),
-                }
-            )
+        rules.update(
+            {
+                "AC-8": (
+                    "Run those quality commands at the baseline",
+                    "Record the baseline failure list in the readiness "
+                    "coordination record",
+                ),
+                "AC-9": (
+                    "the continued branch's merge base with the default branch",
+                    "After the checks, check out the continued head",
+                ),
+            }
+        )
         return rules
     if artifact == "supervise/SKILL.md":
         manager = "Claude Code" if port == "codex" else "Codex"
@@ -3719,7 +3588,13 @@ def test_preflight_corrective_baseline_uses_own_checkout(
     (tmp_path / "criterion.txt").write_text("implemented")
     git("commit", "-am", "continued head")
     continued_head = git("rev-parse", "HEAD")
-    git("checkout", "--detach", default_head)
+    git("switch", "main")
+    (tmp_path / "criterion.txt").write_text("implemented independently")
+    git("commit", "-am", "default branch advances")
+    baseline = git("merge-base", "main", "continued")
+    assert baseline == default_head
+    assert baseline != git("rev-parse", "main")
+    git("checkout", "--detach", baseline)
     assert git("status", "--porcelain") == ""
     criterion = ["git", "grep", "-q", "implemented", "--", "criterion.txt"]
     assert subprocess.run(criterion, cwd=tmp_path).returncode == 1
@@ -4056,42 +3931,7 @@ def test_corrective_verifiers_prioritize_reuse_and_attribute_results() -> None:
         assert "keeps its earlier disposition" in last
         assert "carried forward from <result URL>" in last
         assert "the result whose checks ran" in last
-        assert "Regression Guards, quality commands and any coverage rows" in last
-
-
-def test_feature_coverage_guard_exclusions() -> None:
-    verification = read(
-        WORKSPACE_ROOT / "skills/feature-orchestrate/references/verification.md"
-    )
-    coverage = verification.split("## Coverage check", 1)[1].split("## Outcome", 1)[0]
-    after_table = coverage.split(
-        "| `old-code-tests` | Every new or modified test case mapped to the criterion, "
-        "on old code | fails | `gap` |",
-        1,
-    )[1]
-    paragraphs = [" ".join(part.split()) for part in after_table.strip().split("\n\n")]
-    assert paragraphs[:2] == [
-        (
-            "A legacy guard case is a case of a modified test whose input is the "
-            "input the test's baseline version reads, unchanged at the frozen head. "
-            "Legacy guard cases are not mapped to the criterion for "
-            "`old-code-tests`; they still run in `frozen-tests`, and the "
-            "`old-code-tests` row's evidence names each case it excludes. A "
-            "criterion whose only mapped cases are legacy guard cases is a `gap` in "
-            "`old-code-tests`."
-        ),
-        (
-            "A preservation case is a case of a new test that restores an assertion "
-            "of a deleted old test, where that assertion still holds at the frozen "
-            "head. It is not mapped to the criterion for `old-code-tests` when it "
-            "passes on old code and fails at the frozen head once the behavior it "
-            "guards is broken in a scratch worktree. It still runs in "
-            "`frozen-tests`, and the `old-code-tests` row's evidence names the "
-            "case, the deleted test and the failing mutation. When no other mapped "
-            "test case or command for the criterion fails on old code, "
-            "`old-code-tests` is a `gap`."
-        ),
-    ]
+        assert "Regression Guards and quality commands" in last
 
 
 def test_noted_observations_stay_outside_review_dispositions() -> None:
@@ -4228,3 +4068,20 @@ def test_feature_orient_distinguishes_builder_choices_from_other_conflicts() -> 
     assert "behavior contradicts a governing decision" in lifecycle
     assert "record it as a builder choice and continue" in lifecycle
     assert "escalate safety, privacy, authorization or data-loss" in lifecycle
+
+
+def test_baseline_quality_list_is_persisted_and_passed_to_review() -> None:
+    state = read(RUN_STATE)
+    record = MARKER_JSON_RE.search(state)
+    assert record is not None
+    assert json.loads(record.group(1))["repos"][0]["baseline_failures"] == []
+    normalized = " ".join(state.split())
+    assert "Compare head failures with the list by **error and file**" in normalized
+    assert "different line in the same file matches" in normalized
+    assert "a different diagnostic in that file is new" in normalized
+    assert "**Re-run once** the failing command or test" in normalized
+    assert "cannot complete after setup, stop `QUALITY_FAILURES`" in normalized
+    for role in ("change-set", "chore", "feature"):
+        wrapper = read(CLAUDE_AGENTS_DIR / f"{role}-review-agent.md")
+        assert "prepared list as `baseline_failures`" in wrapper
+        assert "Forward any `quality_result`" in wrapper
