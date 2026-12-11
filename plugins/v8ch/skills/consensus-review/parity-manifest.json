@@ -3,7 +3,7 @@
   "files": {
     "plugins/v8ch/skills/consensus-review/scripts/post_review_comment.py": "b8e54abdb05037faa9081233233fec2e4a82fd807faffd49c85d7dca067739e3",
     "plugins/v8ch/skills/consensus-review/scripts/recover_context.py": "f5bc1703afdff3ca06b90a51a9344c8a3abfbd07de0c0d8508c9a1dfb3abf3a6",
-    "plugins/v8ch/skills/consensus-review/scripts/review_contract.py": "0b3b269b58b8337755ddb1e868c5f3dab5d0dc1e844694180ab059dacec58ac2",
+    "plugins/v8ch/skills/consensus-review/scripts/review_contract.py": "2acfaf9ab8f086e19e149d7ee0e877d14b8666fd7ca7b2c52525205b89101c7d",
     "plugins/v8ch/skills/consensus-review/templates/review-comment.md.tmpl": "35e6b994766175ea96b5d6f69526facc77bdf05528b7b3d72f7822d7649400ae",
     "plugins/v8ch/skills/post-merge-review/scripts/report_contract.py": "735c444a46340eaed2e499ef7ea540b62dbc00c7541cdbe82f2466a503e872cf",
     "plugins/v8ch/skills/post-merge-review/scripts/resolve_scope.py": "638e48e910f4e6de9cc18411869ac7d75866d4f748cf52778b8def5acd34cfb9",
