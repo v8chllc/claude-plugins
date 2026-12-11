@@ -43,11 +43,20 @@ class Channel:
     def handler_path(self) -> Path:
         return HOOKS_RELATIVE / self.handler
 
-    def registration(self) -> dict[str, Any]:
+    @property
+    def handler_command(self) -> str:
+        return f"{PROJECT_DIR}/{self.handler_path.as_posix()}"
+
+    def registration(self, *, windows: bool) -> dict[str, Any]:
+        command = self.handler_command
+        args = ["--root", PROJECT_DIR, "--kind", self.kind]
+        if windows:
+            args = ["run", "--no-project", "python", command, *args]
+            command = "uv"
         return {
             "type": "command",
-            "command": f"{PROJECT_DIR}/{self.handler_path.as_posix()}",
-            "args": ["--root", PROJECT_DIR, "--kind", self.kind],
+            "command": command,
+            "args": args,
             "timeout": self.timeout,
         }
 
@@ -140,20 +149,30 @@ def write_settings(path: Path, data: dict[str, Any]) -> None:
         raise SetupError(f"Cannot write {path}: {error}") from error
 
 
-def owns_entry(entry: Any, channel: Channel) -> bool:
-    """Match Remember-owned entries, including legacy shell-form registrations."""
+def is_windows() -> bool:
+    return os.name == "nt"
+
+
+def owns_entry(entry: Any, channel: Channel, *, windows: bool) -> bool:
+    """Match entries to remove, including registrations from the old launcher."""
     if not isinstance(entry, dict):
         return False
     if entry.get("type") != "command":
         return False
-    expected = channel.registration()
-    if entry.get("command") != expected["command"]:
-        return False
+    command = entry.get("command")
     args = entry.get("args")
-    return args is None or args == expected["args"]
+    if command == channel.handler_command:
+        return (
+            windows
+            or args is None
+            or args == channel.registration(windows=False)["args"]
+        )
+    return (
+        command == "uv" and isinstance(args, list) and channel.handler_command in args
+    )
 
 
-def strip_channel(settings: dict[str, Any], channel: Channel) -> bool:
+def strip_channel(settings: dict[str, Any], channel: Channel, *, windows: bool) -> bool:
     """Remove every registration for ``channel``; leave everything else alone."""
     hooks = settings.get("hooks")
     if not isinstance(hooks, dict):
@@ -167,7 +186,11 @@ def strip_channel(settings: dict[str, Any], channel: Channel) -> bool:
         if not isinstance(group, dict) or not isinstance(group.get("hooks"), list):
             kept_groups.append(group)
             continue
-        entries = [item for item in group["hooks"] if not owns_entry(item, channel)]
+        entries = [
+            item
+            for item in group["hooks"]
+            if not owns_entry(item, channel, windows=windows)
+        ]
         if len(entries) == len(group["hooks"]):
             kept_groups.append(group)
             continue
@@ -216,11 +239,17 @@ def is_executable(path: Path) -> bool:
 
 def enable(root: Path, channel: Channel) -> dict[str, Any]:
     require_memory(root)
+    windows = is_windows()
+    if windows and shutil.which("uv") is None:
+        raise SetupError(
+            "Enabling Remember lifecycle capture on Windows requires uv on PATH. "
+            "Install uv from https://docs.astral.sh/uv/ and retry."
+        )
     settings_path = root / SETTINGS_RELATIVE
     settings = load_settings(settings_path)
     # Drop any prior or duplicate registration first so re-enabling refreshes
     # the entry in place instead of stacking a second one.
-    refreshed = strip_channel(settings, channel)
+    refreshed = strip_channel(settings, channel, windows=windows)
     hooks = settings.setdefault("hooks", {})
     groups = hooks.setdefault(channel.event, [])
     if not isinstance(groups, list):
@@ -228,7 +257,7 @@ def enable(root: Path, channel: Channel) -> dict[str, Any]:
             f"{settings_path} has a non-list hooks.{channel.event} value. "
             "Repair it by hand; Remember will not overwrite it."
         )
-    groups.append({"hooks": [channel.registration()]})
+    groups.append({"hooks": [channel.registration(windows=windows)]})
     handler = install_handler(root, channel)
     write_settings(settings_path, settings)
     return {
@@ -243,7 +272,7 @@ def enable(root: Path, channel: Channel) -> dict[str, Any]:
 def disable(root: Path, channel: Channel) -> dict[str, Any]:
     settings_path = root / SETTINGS_RELATIVE
     settings = load_settings(settings_path)
-    removed = strip_channel(settings, channel)
+    removed = strip_channel(settings, channel, windows=is_windows())
     if removed:
         write_settings(settings_path, settings)
     handler = root / channel.handler_path
@@ -268,20 +297,34 @@ def channel_status(root: Path, channel: Channel) -> dict[str, Any]:
         settings_error = str(error)
     hooks = settings.get("hooks")
     groups = hooks.get(channel.event) if isinstance(hooks, dict) else None
+    windows = is_windows()
+    expected = channel.registration(windows=windows)
     registered = 0
+    active_registration = False
     if isinstance(groups, list):
         for group in groups:
             entries = group.get("hooks") if isinstance(group, dict) else None
             if isinstance(entries, list):
-                registered += sum(1 for item in entries if owns_entry(item, channel))
+                for item in entries:
+                    if owns_entry(item, channel, windows=windows):
+                        registered += 1
+                        uses_launcher = item["command"] == expected["command"] and (
+                            not windows or item.get("args") == expected["args"]
+                        )
+                        active_registration = active_registration or uses_launcher
     handler = root / channel.handler_path
+    handler_installed = handler.is_file()
+    handler_executable = is_executable(handler)
+    launcher_ready = shutil.which("uv") is not None if windows else handler_executable
+    enabled = active_registration and handler_installed and launcher_ready
     state: dict[str, Any] = {
         "channel": channel.name,
         "event": channel.event,
-        "state": "enabled" if registered and is_executable(handler) else "disabled",
+        "state": "enabled" if enabled else "disabled",
         "registrations": registered,
-        "handler_installed": handler.is_file(),
-        "handler_executable": is_executable(handler),
+        "handler_installed": handler_installed,
+        "handler_executable": handler_executable,
+        "launcher_ready": launcher_ready,
     }
     if settings_error:
         state["settings_error"] = settings_error
@@ -305,7 +348,8 @@ def render_status(payload: dict[str, Any]) -> str:
         lines.append(
             f"- {channel['channel']} ({channel['event']}): {channel['state']}; "
             f"registrations: {channel['registrations']}; "
-            f"handler executable: {channel['handler_executable']}"
+            f"handler executable: {channel['handler_executable']}; "
+            f"launcher ready: {channel['launcher_ready']}"
         )
         if "settings_error" in channel:
             lines.append(f"  Settings: {channel['settings_error']}")

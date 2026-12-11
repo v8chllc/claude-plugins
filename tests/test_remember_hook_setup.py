@@ -32,10 +32,19 @@ SESSION_END = SETUP.CHANNELS["session-end-capture"]
 
 
 @pytest.fixture
-def project(tmp_path: Path) -> Path:
+def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.setattr(SETUP, "is_windows", lambda: False, raising=False)
     (tmp_path / ".remember" / "memory").mkdir(parents=True)
     (tmp_path / ".remember" / "MEMORY.md").write_text("# Memory\n", encoding="utf-8")
     return tmp_path
+
+
+@pytest.fixture
+def windows(project: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(SETUP, "is_windows", lambda: True, raising=False)
+    monkeypatch.setattr(
+        SETUP.shutil, "which", lambda name: "uv.exe" if name == "uv" else None
+    )
 
 
 def settings(root: Path) -> dict[str, Any]:
@@ -48,6 +57,24 @@ def settings(root: Path) -> dict[str, Any]:
 def commands(root: Path, event: str) -> list[str]:
     groups = settings(root)["hooks"][event]
     return [entry["command"] for group in groups for entry in group["hooks"]]
+
+
+def windows_entry(channel_name: str, kind: str) -> dict[str, Any]:
+    return {
+        "type": "command",
+        "command": "uv",
+        "args": [
+            "run",
+            "--no-project",
+            "python",
+            f"${{CLAUDE_PROJECT_DIR}}/.claude/hooks/remember-{channel_name}.py",
+            "--root",
+            "${CLAUDE_PROJECT_DIR}",
+            "--kind",
+            kind,
+        ],
+        "timeout": 5,
+    }
 
 
 def test_source_handler_is_committed_executable() -> None:
@@ -65,10 +92,54 @@ def test_enable_installs_executable_handler_and_registration(project: Path) -> N
         encoding="utf-8"
     )
     entry = settings(project)["hooks"]["Stop"][0]["hooks"][0]
-    assert entry["command"] == (
-        "${CLAUDE_PROJECT_DIR}/.claude/hooks/remember-stop-capture.py"
-    )
-    assert entry["args"] == ["--root", "${CLAUDE_PROJECT_DIR}", "--kind", "stop"]
+    assert entry == {
+        "type": "command",
+        "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/remember-stop-capture.py",
+        "args": ["--root", "${CLAUDE_PROJECT_DIR}", "--kind", "stop"],
+        "timeout": 5,
+    }
+
+
+@pytest.mark.usefixtures("windows")
+@pytest.mark.parametrize(
+    ("channel", "name", "event", "kind"),
+    (
+        (STOP, "stop-capture", "Stop", "stop"),
+        (SESSION_END, "session-end-capture", "SessionEnd", "session-end"),
+    ),
+)
+def test_enable_registers_windows_launcher(
+    project: Path, channel, name: str, event: str, kind: str
+) -> None:
+    SETUP.enable(project, channel)
+
+    assert settings(project)["hooks"][event] == [{"hooks": [windows_entry(name, kind)]}]
+
+
+@pytest.mark.usefixtures("windows")
+@pytest.mark.parametrize("json_output", (False, True))
+def test_enable_without_windows_launcher_does_not_change_files(
+    project: Path, monkeypatch: pytest.MonkeyPatch, capsys, json_output: bool
+) -> None:
+    SETUP.enable(project, STOP)
+    claude = project / ".claude"
+    handler = claude / "hooks" / "remember-stop-capture.py"
+    handler.write_bytes(b"previous handler\n")
+    before = {file: file.read_bytes() for file in claude.rglob("*") if file.is_file()}
+    monkeypatch.setattr(SETUP.shutil, "which", lambda name: None)
+
+    argv = ["enable", "stop-capture", "--root", str(project)]
+    if json_output:
+        argv.append("--json")
+    assert SETUP.main(argv) != 0
+
+    captured = capsys.readouterr()
+    message = json.loads(captured.out)["message"] if json_output else captured.err
+    assert "requires uv on PATH" in message
+    assert "https://docs.astral.sh/uv/" in message
+    assert {
+        file: file.read_bytes() for file in claude.rglob("*") if file.is_file()
+    } == before
 
 
 def test_enable_requires_initialized_memory(tmp_path: Path) -> None:
@@ -153,6 +224,42 @@ def test_enable_replaces_a_legacy_registration(project: Path) -> None:
     ]
     assert len(entries) == 1
     assert entries[0]["args"] == ["--root", "${CLAUDE_PROJECT_DIR}", "--kind", "stop"]
+
+
+@pytest.mark.usefixtures("windows")
+@pytest.mark.parametrize("with_args", (False, True))
+def test_windows_migration_and_disable_keep_unrelated_uv_hooks(
+    project: Path, with_args: bool
+) -> None:
+    legacy: dict[str, Any] = {
+        "type": "command",
+        "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/remember-stop-capture.py",
+        "timeout": 5,
+    }
+    if with_args:
+        legacy["args"] = ["--root", "${CLAUDE_PROJECT_DIR}", "--kind", "stop"]
+    unrelated = {"type": "command", "command": "uv", "args": ["run", "other.py"]}
+    SETUP.enable(project, STOP)
+    SETUP.enable(project, SESSION_END)
+    settings_path = project / ".claude" / "settings.json"
+    data = settings(project)
+    other_channel = data["hooks"]["SessionEnd"]
+    data["hooks"]["Stop"] = [{"hooks": [legacy, unrelated]}]
+    settings_path.write_text(json.dumps(data), encoding="utf-8")
+
+    assert SETUP.status(project, STOP)["channels"][0]["state"] == "disabled"
+    SETUP.enable(project, STOP)
+    SETUP.enable(project, STOP)
+
+    assert settings(project)["hooks"]["Stop"] == [
+        {"hooks": [unrelated]},
+        {"hooks": [windows_entry("stop-capture", "stop")]},
+    ]
+    SETUP.disable(project, STOP)
+    assert settings(project)["hooks"] == {
+        "Stop": [{"hooks": [unrelated]}],
+        "SessionEnd": other_channel,
+    }
 
 
 def test_similar_unrelated_handler_name_is_preserved(project: Path) -> None:
@@ -243,6 +350,38 @@ def test_status_reports_each_channel(project: Path) -> None:
     assert states["session-end-capture"]["handler_executable"] is True
     assert states["stop-capture"]["state"] == "disabled"
     assert states["stop-capture"]["registrations"] == 0
+    assert states["session-end-capture"]["launcher_ready"] is True
+    assert states["stop-capture"]["launcher_ready"] is False
+    _, stop_line, session_end_line = SETUP.render_status(payload).splitlines()
+    assert stop_line.endswith("launcher ready: False")
+    assert session_end_line.endswith("launcher ready: True")
+
+
+@pytest.mark.usefixtures("windows")
+def test_windows_status_uses_launcher_and_handler_presence(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    SETUP.enable(project, STOP)
+    handler = project / ".claude" / "hooks" / "remember-stop-capture.py"
+    handler.chmod(0o644)
+
+    payload = SETUP.status(project, STOP)
+    assert payload["channels"][0]["handler_executable"] is False
+    assert payload["channels"][0]["state"] == "enabled"
+    assert payload["channels"][0]["launcher_ready"] is True
+    assert SETUP.render_status(payload).endswith("launcher ready: True")
+
+    handler.unlink()
+    channel = SETUP.status(project, STOP)["channels"][0]
+    assert channel["state"] == "disabled"
+    assert channel["launcher_ready"] is True
+
+    handler.write_bytes(b"")
+    monkeypatch.setattr(SETUP.shutil, "which", lambda name: None)
+    payload = SETUP.status(project, STOP)
+    assert payload["channels"][0]["state"] == "disabled"
+    assert payload["channels"][0]["launcher_ready"] is False
+    assert SETUP.render_status(payload).endswith("launcher ready: False")
 
 
 def test_status_can_report_one_channel(project: Path, capsys) -> None:
@@ -290,3 +429,11 @@ def test_main_status_fails_when_settings_state_is_unknown(
     assert SETUP.main(["status", "--root", str(project), "--json"]) == 1
     payload = json.loads(capsys.readouterr().out)
     assert all("settings_error" in channel for channel in payload["channels"])
+
+
+def test_workflow_e1_describes_windows_launcher() -> None:
+    skill = (SCRIPT.parents[1] / "SKILL.md").read_text(encoding="utf-8")
+    workflow = skill.split("## Workflow E1:", 1)[1].split("## Workflow F:", 1)[0]
+
+    assert "uv run --no-project python" in workflow
+    assert "requires uv on PATH" in workflow

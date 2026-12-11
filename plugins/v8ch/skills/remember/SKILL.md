@@ -263,12 +263,18 @@ only project-scoped `.claude/settings.json` and `.claude/hooks/`; user-level
 | `stop-capture` | `Stop` | `.claude/hooks/remember-stop-capture.py` | The completed main-agent response from `session_id` plus `last_assistant_message` |
 | `session-end-capture` | `SessionEnd` | `.claude/hooks/remember-session-end-capture.py` | Terminal-session context: `session_id` plus the end `reason` |
 
-Both handlers are copies of `scripts/lifecycle_capture.py`, installed with mode
-`0755` and registered in exec form:
+Both handlers are copies of `scripts/lifecycle_capture.py` and are registered
+in exec form. On macOS and Linux, the handler is installed with mode `0755`
+and registered as the command:
 
 ```json
 {"hooks":{"Stop":[{"hooks":[{"type":"command","command":"${CLAUDE_PROJECT_DIR}/.claude/hooks/remember-stop-capture.py","args":["--root","${CLAUDE_PROJECT_DIR}","--kind","stop"],"timeout":5}]}]}}
 ```
+
+On Windows, the registration uses `command` set to `uv` and `args` beginning
+with `run --no-project python` followed by the handler path and its arguments.
+The hook launches through `uv run --no-project python`. On Windows, `enable`
+requires uv on PATH. Status reports whether the launcher is ready.
 
 `SessionEnd` payloads carry no `last_assistant_message`, so that handler falls
 back to the final assistant text in `transcript_path`. It records `text: ""`
