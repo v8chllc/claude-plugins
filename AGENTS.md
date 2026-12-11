@@ -53,6 +53,12 @@ synchronized_with: v8chllc/codex-plugins
 Run the checks relevant to the files you changed. For broad changes, use the
 full quality suite documented in `CODING_STANDARDS.md`.
 
+After changing consensus-review parity inputs, run
+`uv run pytest tests/test_consensus_review_parity.py` before the full suite.
+For changes to review-invocation counting, use a mixed-author fixture to verify
+that otherwise identical valid markers count only when the platform identifies
+the authenticated review poster as their author.
+
 The npm overrides for `js-yaml`, `smol-toml`, and `katex` work around
 vulnerable transitive dependencies in `markdownlint-cli`. Remove them once a
 `markdownlint-cli` release takes fixed versions.

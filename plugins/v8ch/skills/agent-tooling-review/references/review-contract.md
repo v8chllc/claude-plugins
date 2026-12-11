@@ -29,6 +29,10 @@ or are correctness defects rated blocking or major. If none qualify, say
 - **Evidence:** inspected code path, command output, or cited current platform/protocol source and version.
 - **Correction:** the smallest behavior change that would address it; this is advice, not a fix.
 
+For a defect that depends on a caller or handoff, trace the triggering case
+through its caller. Use Trigger to describe how the case reaches the defect
+and Consequence to state the caller's resulting action and its observable effect.
+
 Supported requirements and actual behavior decide findings. Do not report missing proof alone as a defect. A mismatch between documentation and observed behavior may be a defect when it has a concrete consequence.
 
 ## Noted
