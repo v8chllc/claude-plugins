@@ -38,6 +38,8 @@ def test_advisory_route_follows_successful_post_and_precedes_fixer() -> None:
     assert posting < handoff < fixer
     assert "reason` `post_failed` and stop" in workflow[posting:handoff]
     assert "single advisory eligibility decision point" in routing_step
+    assert "`--run-id <run_id> --invocation <invocation>`" in routing_step
+    assert "Omit both options for a standalone review" in routing_step
 
 
 def test_clean_route_follows_a_null_advisory_result() -> None:
@@ -69,6 +71,18 @@ def test_passing_summary_assigns_open_findings_to_caller() -> None:
     passing_rule = poster.split("- `passing` —", 1)[1].split("- `failing` —", 1)[0]
     assert "The caller will disposition the open findings" in passing_rule
     assert "A fix cycle will address" not in passing_rule
+
+
+def test_failing_advisory_summary_uses_the_caller_pair_and_saved_report() -> None:
+    poster = POSTER.read_text(encoding="utf-8")
+    failing_rule = poster.split("- `failing` —", 1)[1].split("## Step 3", 1)[0]
+    assert "When both caller fields are supplied" in failing_rule
+    assert "review_contract.py advisory" in failing_rule
+    assert "--report-file <scratch-dir>/review-<cycle:02d>.md" in failing_rule
+    assert "--run-id <run_id> --invocation <invocation>" in failing_rule
+    assert "For a list" in failing_rule
+    assert "The caller will disposition the open findings" in failing_rule
+    assert "For `null`, use the original `failing` bullet" in failing_rule
 
 
 def test_orchestrated_choices_return_before_internal_fix_commit() -> None:

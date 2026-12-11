@@ -683,13 +683,17 @@ def test_advisory_handoff_limits_must_fix_to_orchestrated_choice() -> None:
         "\nFor each returned finding", 1
     )[0]
     assert (
-        "An ordinary advisory return has `passing` status "
+        "An ordinary advisory return has `passing` or `failing` status "
         "and `Should Fix` entries only." in handoff
     )
     assert "When an orchestrated fix needs a choice" in handoff
     assert "both finding sections, as applicable" in handoff
     assert "review wrapper's separate `choice_handoff`" in handoff
-    assert "stops before repair or verification" in handoff
+    assert (
+        "Without matching provenance and validated choice facts, stop before "
+        "repair or verification on a builder-choice handoff or any `Must Fix` entry."
+        in handoff
+    )
     assert "validated `choices` from that invocation's fix log" in handoff
     assert "each affected finding before authorizing its repair" in handoff
     assert "Ask the sponsor about a protected choice" in handoff

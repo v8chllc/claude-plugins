@@ -211,6 +211,8 @@ def advisory_open_findings(
     *,
     score: int,
     status: str,
+    run_id: str | None = None,
+    invocation: int | None = None,
     builder_choice_handoff: bool = False,
 ) -> list[dict[str, str]] | None:
     """Return the ordered advisory handoff, or None when the fix loop applies.
@@ -228,10 +230,11 @@ def advisory_open_findings(
         for line in _structural_markdown_lines(report_text)
     ):
         raise ContractError("A new report cannot contain a Latent Findings section.")
+    orchestrated = run_id is not None and invocation is not None
     if builder_choice_handoff:
         if status == STATUS_CLEAN:
             raise ContractError("A clean review cannot hand back builder choices.")
-    elif score < CLEAN_MIN_SCORE or status != STATUS_PASSING:
+    elif not orchestrated and (score < CLEAN_MIN_SCORE or status != STATUS_PASSING):
         return None
 
     sections: dict[str, list[str]] = {
@@ -269,6 +272,8 @@ def advisory_cli(argv: list[str] | None = None) -> int:
     parser.add_argument("--report-file", required=True)
     parser.add_argument("--score", type=int, required=True)
     parser.add_argument("--status", choices=STATUSES, required=True)
+    parser.add_argument("--run-id")
+    parser.add_argument("--invocation", type=int)
     parser.add_argument("--builder-choice-handoff", action="store_true")
     args = parser.parse_args(argv)
     try:
@@ -277,6 +282,8 @@ def advisory_cli(argv: list[str] | None = None) -> int:
             report_text,
             score=args.score,
             status=args.status,
+            run_id=args.run_id,
+            invocation=args.invocation,
             builder_choice_handoff=args.builder_choice_handoff,
         )
     except (OSError, ContractError) as error:

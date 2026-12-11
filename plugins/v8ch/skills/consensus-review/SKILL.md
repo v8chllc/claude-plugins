@@ -206,10 +206,16 @@ prompt. Agents do not receive skill variables.
      --score <synthesized-score> --status <synthesized-status>
    ```
 
+   For an orchestrated review, add `--run-id <run_id> --invocation <invocation>`
+   with the caller's unchanged pair. Omit both options for a standalone review.
    The helper is the single advisory eligibility decision point. It returns a
    JSON list of `{ "id": "F-N", "section": "Should Fix" }`
    entries in report order, or `null` when the normal status route applies. It
-   checks the score and status against the posted report. A helper error ends in
+   checks the score and status against the posted report. With both caller
+   fields, the helper returns the list whenever there are open `Should Fix`
+   findings and no open `Must Fix` findings, regardless of score or status.
+   Standalone advisory routing requires a score of at least 95 and `passing`
+   status. A helper error ends in
    `ABORT` with `reason` `command_failed`; never report completion after an
    error.
 
@@ -298,7 +304,7 @@ at that point is `null`; a list with no entries is `[]`.
 | Signal | When | `details` keys |
 | --- | --- | --- |
 | `REVIEW_COMPLETE` | A PR/MR review reached `clean` | `score`, `status`, `review_url` |
-| `REVIEW_COMPLETE_WITH_FINDINGS` | The advisory helper returned `open_findings` after a successful PR/MR post; the caller must disposition each returned finding | `score`, `status`, `review_url`, `reviewed_sha`, `open_findings` |
+| `REVIEW_COMPLETE_WITH_FINDINGS` | A posted review handed back open findings without a committed repair. Ordinary orchestrated handoffs carry only `Should Fix` findings at any score or status. Ordinary standalone handoffs require a score of at least 95 and `passing` status. Builder-choice handoffs may carry both finding sections | `score`, `status`, `review_url`, `reviewed_sha`, `open_findings` |
 | `NO_DIFF` | Nothing to review | `scope` |
 | `EVIDENCE_FAILED` | A reviewer failed the evidence gate twice | `failed_passes` |
 | `QUALITY_FAILURES` | An unresolved standalone quality command fails or an orchestrated run has a new quality failure after correction. The fixer's edits stay uncommitted | `score`, `review_url`, `failed_commands` |

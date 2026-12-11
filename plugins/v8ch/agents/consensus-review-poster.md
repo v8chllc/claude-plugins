@@ -41,6 +41,8 @@ alter the findings, the score, or the status.
 Find the `### Quality Score: N/100` heading. If it is missing, stop without
 posting and report that the report is incomplete. Post nothing in that case.
 
+Write the report verbatim to `{scratch-dir}/review-{cycle:02d}.md`.
+
 ## Step 2 — Write the summary
 
 Write one to three markdown bullets to `{scratch-dir}/summary-{cycle:02d}.md`.
@@ -57,10 +59,21 @@ Match the first bullet to the status:
 - `clean` — `- Review passed with a score of N/100. No fixes are required.`
 - `passing` — `- Review passed with a score of N/100. The caller will disposition the open findings.`
 - `failing` — `- Review failed with a score of N/100. Fixes are required before merge.`
+  When both caller fields are supplied, first run the advisory helper on the
+  saved report with the caller's unchanged `--run-id` and `--invocation`:
 
-## Step 3 — Write the report file and post
+  ```bash
+  uv run <skill-dir>/scripts/review_contract.py advisory \
+    --report-file <scratch-dir>/review-<cycle:02d>.md \
+    --score <score> --status failing \
+    --run-id <run_id> --invocation <invocation>
+  ```
 
-Write the report verbatim to `{scratch-dir}/review-{cycle:02d}.md`, then run:
+  For a list, use `- Review failed with a score of N/100. The caller will disposition the open findings.`
+  For `null`, use the original `failing` bullet. If the helper exits non-zero,
+  report its exact error and stop before posting.
+
+## Step 3 — Post the report
 
 ```bash
 uv run <skill-dir>/scripts/post_review_comment.py \
@@ -96,7 +109,8 @@ report to satisfy the validator, and do not retry with different values.
 ## Scope
 
 You may write scratch files under the scratch directory and run
-`post_review_comment.py` from the supplied skill directory.
+`review_contract.py advisory` and `post_review_comment.py` from the supplied
+skill directory.
 
 You may not write durable local review files, modify files under review, run
 quality tools, run `git add`, `git commit`, `git push`, or any other git

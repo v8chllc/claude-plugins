@@ -263,6 +263,73 @@ def test_advisory_cli_emits_the_compact_handoff(tmp_path: Path) -> None:
     ]
 
 
+@pytest.mark.parametrize(
+    ("score", "status", "caller_args", "must_fix", "expected_ids"),
+    [
+        (
+            94,
+            "passing",
+            ["--run-id", "run-1", "--invocation", "1"],
+            False,
+            ["F-7", "F-2"],
+        ),
+        (
+            80,
+            "failing",
+            ["--run-id", "run-1", "--invocation", "1"],
+            False,
+            ["F-7", "F-2"],
+        ),
+        (94, "passing", ["--run-id", "run-1"], False, None),
+        (94, "passing", ["--invocation", "1"], False, None),
+        (80, "failing", [], False, None),
+        (80, "failing", ["--run-id", "run-1", "--invocation", "1"], True, None),
+    ],
+    ids=[
+        "orchestrated-below-95",
+        "orchestrated-failing",
+        "run-id-only",
+        "invocation-only",
+        "standalone-failing",
+        "orchestrated-must-fix",
+    ],
+)
+def test_advisory_cli_uses_both_caller_fields(
+    tmp_path: Path,
+    score: int,
+    status: str,
+    caller_args: list[str],
+    must_fix: bool,
+    expected_ids: list[str] | None,
+) -> None:
+    report_file = tmp_path / "report.md"
+    report = advisory_report(score, status.title(), must_fix=must_fix)
+    report_file.write_text(report.replace("[F-1]", "[F-7]"), encoding="utf-8")
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS_DIR / "review_contract.py"),
+            "advisory",
+            "--report-file",
+            str(report_file),
+            "--score",
+            str(score),
+            "--status",
+            status,
+            *caller_args,
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    expected = (
+        [{"id": identifier, "section": "Should Fix"} for identifier in expected_ids]
+        if expected_ids is not None
+        else None
+    )
+    assert json.loads(result.stdout) == expected
+
+
 def test_advisory_cli_reports_a_missing_report(tmp_path: Path) -> None:
     result = subprocess.run(
         [
