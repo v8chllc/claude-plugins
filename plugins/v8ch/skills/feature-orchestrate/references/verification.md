@@ -25,7 +25,9 @@ review. A changed head returns through review before freeze and verification.
 A documentation change re-verifies affected criteria and their paired sponsor
 rows. A product-code change receives full applicable verification.
 
-A new verification posts a full result. For an explicit same-run correction
+A new verification posts a full result. A correction that changes a Regression Guard
+or profile quality command outcome at the same frozen map posts a full
+superseding comment. For an explicit same-run correction
 that preserves the heads, outcome, row identities, dispositions, undecidable
 reasons, sponsor questions, and guard and quality outcomes, use the existing
 proof under the shared run-state rule. Comments are never edited.

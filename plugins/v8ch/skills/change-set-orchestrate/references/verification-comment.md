@@ -14,7 +14,7 @@ Posted by the verify agent under the posting and read-back rule in `workflows/co
 <!-- orchestration-result
 {"run_id":"<run_id>","role":"verifier","kind":"verification","head_sha":"<full sha>","outcome":"pass|fail","criteria":[{"id":"AC-1","disposition":"pass|fail|not_verified|pending_sponsor","question":null}]}
 -->
-**Supports:** <when this full comment carries a recheck: this comment, row <k>; omit otherwise>
+**Supports:** <when this full comment carries a criterion recheck: this comment, row <k>; omit otherwise>
 
 - **Failures:** <each `fail` criterion, missing sponsor prerequisite, and broken guard, or none>
 - **Not verified:** <each `not_verified` row, its reason and what the verifier tried, or none>
@@ -55,7 +55,7 @@ Posted by the verify agent under the posting and read-back rule in `workflows/co
 
 </details>
 
-<details><summary>Recheck evidence — row <k>; omit this section when there is no recheck</summary>
+<details><summary>Recheck evidence — row <k>, observation <n>, or quality command <n>; omit this section when there is no recheck</summary>
 
 **Ran at:** `<sha>`
 
@@ -74,11 +74,11 @@ Posted by the verify agent under the posting and read-back rule in `workflows/co
 - The heading, full head, and bullets are the visible summary; everything inside `<details>` is the complete record. A blank line follows every `<summary>` line. The verifier reads every collapsed section it consumes; the visible summary never substitutes for evidence. Each quoted command output and check script goes in its own fence longer than any run of backticks or tildes inside it, with the command and exit status. Label each block `Full output` or `Excerpt`; mark every cut, including a cut at the beginning or end, with `[… <n> lines omitted]` and an exact count. A split comment repeats the summary and identifies `**Part:** <k> of <m> of <first-part URL>` on later parts.
 - A regression guard, from an issue's Regression Guards section, is an observation, never a row: its check ran at the head, with its result and supporting evidence. It needs no baseline failure and takes no disposition.
 
-A supplemental recheck supports a named row at the pull request's current head and is never posted as a standalone comment. A correction that changes a disposition, or a verification at a new head, posts a full superseding comment. A correction with unchanged proof under the shared run-state rule is not posted.
+A supplemental recheck supports a named criterion row, guard observation, or quality command at the pull request's current head and is never posted as a standalone comment. A verification at a new head or a correction that changes a disposition or undecidable reason posts a full superseding comment. A same-head correction that changes a Regression Guard or profile quality command outcome also posts a full superseding comment. A correction with unchanged proof under the shared run-state rule, including unchanged guard and quality outcomes, is not posted.
 
 ## Returned proof identity
 
-A full comment returns its own URL as `proof_comment_url` with `proof_disposition: posted`. For an explicit same-run correction with unchanged proof, return `proof_disposition: unchanged` and the existing validated `proof_comment_url` with the checked dispositions. A failed identity lookup, failed post, or untyped no-post return supplies no proof identity. The orchestrator records the returned full comment URL.
+A full comment returns its own URL as `proof_comment_url` with `proof_disposition: posted`. For an explicit same-run correction with unchanged proof under the shared rule, including unchanged guard and quality outcomes, return `proof_disposition: unchanged` and the existing validated `proof_comment_url` with the checked dispositions. A failed identity lookup, failed post, or untyped no-post return supplies no proof identity. The orchestrator records the returned full comment URL.
 
 The verifier writes the marker on every full verification comment, including a failing result. Fill `criteria` from all current-head rows. A `pending_sponsor` row uses its exact question.
 

@@ -14,9 +14,9 @@ Read the issues verbatim. Check out every applicable repository at its mapped fu
 
 In a corrective run, first decide whether each repository you verify can keep its latest result under the carried-forward rule in the shared run-state contract's `## Corrective run` section. Confirm every condition yourself; do not accept the manager's statement that nothing changed. When a result carries forward, run only the joint criteria for that repository. This takes precedence over any instruction here to run every quality command, Regression Guard or criterion check yourself.
 
-For an explicit correction to this run's proof at the same frozen map, receive and read back the accepted full proof URLs. If the corrected checks preserve the proof under the shared run-state contract, return `proof_disposition: unchanged` with those exact URLs, the map and the checked outcomes without posting.
+For an explicit correction to this run's proof at the same frozen map, receive and read back the accepted full proof URLs. If the corrected checks preserve the proof under the shared run-state contract, including guard and quality outcomes, return `proof_disposition: unchanged` with those exact URLs, the map and the checked outcomes without posting.
 
-Otherwise post the result under `references/result-comment.md` yourself, from a body file with `gh pr comment --body-file`. Read it back. For a participating set, post on each affected pull request and return its own URL with `proof_disposition: posted`. A failed identity lookup or a failed post or read-back returns `BLOCKED`, with no replacement text from the manager. Do not alter or delete a prior comment.
+Otherwise post the result under `references/result-comment.md` yourself, from a body file with `gh pr comment --body-file`. A correction that changes a Regression Guard or profile quality command outcome at the same frozen map posts a full superseding comment. Read it back. For a participating set, post on each affected pull request and return its own URL with `proof_disposition: posted`. A failed identity lookup or a failed post or read-back returns `BLOCKED`, with no replacement text from the manager. Do not alter or delete a prior comment.
 
 # Output
 
