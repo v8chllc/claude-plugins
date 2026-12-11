@@ -55,7 +55,7 @@ Posted by the verify agent under the posting and read-back rule in `workflows/co
 
 </details>
 
-<details><summary>Recheck evidence — row <k>, observation <n>, or quality command <n>; omit this section when there is no recheck</summary>
+<details><summary>Recheck evidence — row <k>; omit this section when there is no criterion recheck</summary>
 
 **Ran at:** `<sha>`
 
@@ -74,7 +74,7 @@ Posted by the verify agent under the posting and read-back rule in `workflows/co
 - The heading, full head, and bullets are the visible summary; everything inside `<details>` is the complete record. A blank line follows every `<summary>` line. The verifier reads every collapsed section it consumes; the visible summary never substitutes for evidence. Each quoted command output and check script goes in its own fence longer than any run of backticks or tildes inside it, with the command and exit status. Label each block `Full output` or `Excerpt`; mark every cut, including a cut at the beginning or end, with `[… <n> lines omitted]` and an exact count. A split comment repeats the summary and identifies `**Part:** <k> of <m> of <first-part URL>` on later parts.
 - A regression guard, from an issue's Regression Guards section, is an observation, never a row: its check ran at the head, with its result and supporting evidence. It needs no baseline failure and takes no disposition.
 
-A supplemental recheck supports a named criterion row, guard observation, or quality command at the pull request's current head and is never posted as a standalone comment. A verification at a new head or a correction that changes a disposition or undecidable reason posts a full superseding comment. A same-head correction that changes a Regression Guard or profile quality command outcome also posts a full superseding comment. A correction with unchanged proof under the shared run-state rule, including unchanged guard and quality outcomes, is not posted.
+A supplemental criterion recheck supports a named criterion row at the pull request's current head and is never posted as a standalone comment. Include evidence for a guard recheck under its observation and for a quality recheck under its quality command. A verification at a new head or a correction that changes a disposition or undecidable reason posts a full superseding comment. A same-head correction that changes a Regression Guard or profile quality command outcome also posts a full superseding comment. A correction with unchanged proof under the shared run-state rule, including unchanged guard and quality outcomes, is not posted.
 
 ## Returned proof identity
 
