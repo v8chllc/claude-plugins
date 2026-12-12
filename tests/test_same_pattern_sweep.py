@@ -70,7 +70,17 @@ def test_consensus_review_fixer_dispositions_cover_every_instance() -> None:
         "listed instance that remains open" in rules
     )
     assert "read every cited location" in repair
+    assert "correct at each repaired instance" in repair
     assert "Apply the proof rules below once per finding" in validate
+    assert (
+        "Record an author verification in the fix log, naming the finding ID, "
+        "the inspected correction, and why it closes the repaired instances"
+        in " ".join(validate.split())
+    )
+    log_example = text.split("## Author Verifications", 1)[1].split(
+        "## Work Items Required", 1
+    )[0]
+    assert "why it closes the repaired instances" in log_example
 
 
 def test_both_review_skills_use_the_shared_reviewer_and_synthesizer() -> None:

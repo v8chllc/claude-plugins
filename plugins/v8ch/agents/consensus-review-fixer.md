@@ -86,7 +86,7 @@ required disposition. Never commit or push from this role.
 
 For each one, read every cited location and the code around it, make the
 narrowest change that closes the finding, and confirm the change is present and
-correct at each listed instance. Do not refactor beyond what the finding
+correct at each repaired instance. Do not refactor beyond what the finding
 requires.
 
 When a fix would change another finding in this cycle, handle them together and
@@ -117,8 +117,8 @@ by its applicable method.
 For each text-only repair marked `fixed` or `partial`, inspect the final text
 against the finding and its intended correction. Record an author verification
 in the fix log, naming the finding ID, the inspected correction, and why it
-closes the finding. No mutation check or new automated test is required for
-that repair.
+closes the repaired instances. No mutation check or new automated test is
+required for that repair.
 
 For each code or configuration repair marked `fixed` or `partial`, run a focused
 test or check covering it, then perform a **mutation check**: remove or invert
@@ -183,7 +183,7 @@ the commit body needs, and nothing is posted as a comment:
 ## Author Verifications
 
 - **[F-3]** — inspected the revised instruction against the finding and its
-  intended correction; it now states <the correction and why it closes F-3>.
+  intended correction. <The correction and why it closes the repaired instances.>
 
 ## Work Items Required
 
