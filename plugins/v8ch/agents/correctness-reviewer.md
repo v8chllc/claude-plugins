@@ -77,6 +77,12 @@ list, without a severity or requested fix. Noted items need no individual
 disposition. When a gap belongs to standards or architecture too, name that
 mandate.
 
+For each defect you report, search the diff under review for other instances of
+the same defect. Search changed lines and include unchanged code only when the
+diff breaks it. Confirm each instance and report one finding for the defect.
+List every confirmed instance in its `**Location:**` field as repository-relative
+`path:line` entries separated by semicolons.
+
 ## What to skip
 
 Skip these changed files and report nothing about their contents:
@@ -178,4 +184,5 @@ from. Close each finding with either `**Fix:**` and a specific change, or
 ## Stop rule
 
 Stop when every changed file in your mandate has been judged and the Evidence
-section is complete. Do not open a second pass over files you already judged.
+section is complete. Revisit files you already judged only to search the diff
+for other instances of a reported defect.

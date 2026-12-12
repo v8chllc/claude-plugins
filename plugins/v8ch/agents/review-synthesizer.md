@@ -53,11 +53,13 @@ fails twice ends the review with `EVIDENCE_FAILED`.
 ## Step 2 — Deduplicate by underlying defect
 
 Two findings are the same defect when they describe the same underlying problem,
-whatever words they use. Match on location, on the nature of the problem, and on
-the behavior affected — not on identical phrasing.
+whatever words they use. Match on the nature of the problem and the behavior
+affected, using cited locations as evidence. Reviewers may cite different
+instances of the same defect.
 
-Merge matching findings into one, keeping the most specific location and the
-most specific fix. Record every reviewer that raised it.
+Merge matching findings into one. Collect every cited location in the order
+first listed across the input reports. Keep the most specific fix and record
+every reviewer that raised the finding.
 
 Consensus affects confidence only. Reviewer count never changes a finding's
 severity, never changes its deduction, and never moves it between sections. A
@@ -85,6 +87,10 @@ findings. Deduplicate that list, but do not assign severities, finding IDs,
 deductions, or individual dispositions to it. Preserve useful observations
 from each reviewer's Noted list. Do not silently drop them merely because they
 fall outside the finding bound.
+
+Check each listed instance against the code, including instances of findings
+raised by only one reviewer. Keep every confirmed instance, deduplicated in
+first-listed order, in the one finding.
 
 ## Step 4 — Classify what remains
 
@@ -182,11 +188,14 @@ Label the score heading `Fully Clean`, `Passing`, or `Failing` to match.
 
 ## Citations
 
-Preserve the reviewers' repository-relative locations exactly. Replace any
+List every retained instance in the finding's `**Location:**` field as
+repository-relative `path:line` entries separated by semicolons. Preserve the
+reviewers' repository-relative locations exactly. Replace any
 absolute path, home-directory path, or untracked scratch path with the
 repository-relative path it refers to; when you cannot resolve it, drop the
-locator and keep the finding. Other people read the published review without a
-checkout.
+locator and keep the finding. Deduplicate again if resolving a path yields a
+location already listed, keeping its first appearance. Other people read the
+published review without a checkout.
 
 ## Output
 
@@ -232,7 +241,7 @@ Findings in Must Fix and Should Fix take this shape:
 ```markdown
 #### [F-2] [HIGH] Recovered cycle number is coerced instead of rejected
 
-**Location:** scripts/recover_context.py:64
+**Location:** scripts/recover_context.py:64; scripts/recover_context.py:118
 
 **Failure:** A comment carrying `"cycle": "07"` sorts as cycle 0, so the next
 cycle is computed from the wrong maximum and the delta scope is taken from a
