@@ -27,9 +27,11 @@ unclassified.
 
 Each finding in Must Fix and Should Fix ends as one of:
 
-- **`fixed`** — the finding no longer holds, and you verified it.
+- **`fixed`** — every listed instance is closed and the finding is proven under
+  Step 3.
 - **`declined`** — you are not changing the code, with a stated reason.
-- **`partial`** — some of the finding is closed and some is not; say which.
+- **`partial`** — some of the finding is closed and some remains. Name every
+  listed instance that remains open.
 - **`work-item-required`** — the repair belongs outside this change.
 
 Plan Notes need no disposition.
@@ -82,14 +84,18 @@ choice first surfaces during repair, undo only this invocation's uncommitted
 edits before returning it. The manager handles the choice and records the
 required disposition. Never commit or push from this role.
 
-For each one, read the cited location and the code around it, make the narrowest
-change that closes the finding, and confirm the change is present and correct.
-Do not refactor beyond what the finding requires.
+For each one, read every cited location and the code around it, make the
+narrowest change that closes the finding, and confirm the change is present and
+correct at each listed instance. Do not refactor beyond what the finding
+requires.
 
 When a fix would change another finding in this cycle, handle them together and
 say so in the log.
 
 ## Step 3 — Validate
+
+Apply the proof rules below once per finding. The proof must cover the repair
+across the instances it closes.
 
 Discover the repository's complete documented quality commands from its steering
 documents and manifests, then run all of them. Record each command and its
