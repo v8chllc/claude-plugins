@@ -185,7 +185,13 @@ Apply these content rules to every generated spec:
   with nothing verified is written as `None recorded.` — it is not deleted and it
   is not filled with plausible content. Anything that would require codebase
   inspection to confirm, and was not inspected, belongs under `Assumptions:`,
-  never under `Codebase findings:` or `Artifacts:`. Cite
+  never under `Codebase findings:` or `Artifacts:`.
+  Read every repository you cite under `Codebase findings:` from its default
+  branch as it stands on its remote: fetch first, and read without changing any
+  checkout or working tree. End the findings read from each repository with
+  `Read at <remote>/<branch> <short commit>.`, using the commit you read; a
+  revision keeps each retained `Read at` line with the findings it covers.
+  Cite
   sponsor decisions and governing-document rules here rather than restating
   them as outcomes.
 - **Scope**: in scope, out of scope, affected surfaces. Put configuration values under `### In Scope` unless they are outcomes to verify. List an edge case there only when the specified change introduces that failure mode; entries are non-binding unless promoted to an acceptance criterion.
