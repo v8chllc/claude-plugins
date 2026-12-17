@@ -317,13 +317,20 @@ a dependency ordering, and it never blocks a save on a non-material gap.
 
 ### Step 4: Save the file
 
-Create `.spec/` at the root of the repository where the skill runs if needed.
-Save every spec there. Run `date +%Y-%m-%d-%H%M%S` once to get the timestamp.
+Save every spec under `.spec/` at the root of the repository where the skill
+runs. Run `date +%Y-%m-%d-%H%M%S` once to get the timestamp.
 Name a single spec `<timestamp>-<slug>.md`. Name each spec in a set
 `<timestamp>-<repository name>-<slug>.md`, using the target repository name
 without its owner. Use the same timestamp and slug for the whole set.
 
 Generate `<slug>` from the full spec title by: lowercasing; replacing spaces and punctuation runs with single hyphens; removing characters except `a-z`, `0-9`, `-`; collapsing repeated hyphens; trimming leading/trailing hyphens; truncating to ~50 characters at a word boundary.
+
+Before writing any member of a set, resolve the destination for every target
+and check whether any two destinations identify the same file under the local
+filesystem's path rules, including case-insensitive paths and existing aliases.
+If they collide, report the conflicting repositories and paths and stop before
+saving or filing. Keep the prescribed filenames.
+Once the checks succeed, create `.spec/` if needed and save the specs.
 
 ### Step 5: Revise an existing spec
 
@@ -337,7 +344,10 @@ If the source is already at the Step 4 save location with the correct filename
 form, revise it in place using the selected route template. Otherwise save the
 revision under Step 4. For a set, retain the shared timestamp and slug when
 revising in place. If the set needs a new save location or filename, save all
-members together under Step 4. Include every member in Step 6.
+members together under Step 4. Apply Step 4's destination check to all members
+before any revision write, including an in-place set revision. The check is
+between targets, so an in-place revision can update its own source. Include
+every member in Step 6.
 
 A revision changes only source-spec content. It never introduces a patch spec, an
 implementation plan, or a task breakdown.
@@ -377,11 +387,17 @@ its child repository defaults. Use `required` for unstated `tracking`.
 Apart from the Phase 1 project-context reads, read only steering files for
 profile guidance outside this skill.
 
-When a coordination repository resolves, ask exactly:
+For a set, require one coordination repository to resolve for every target
+before offering coordination filing. When the targets resolve to different
+repositories, or some resolve a coordination repository and others do not,
+report each target and its resolved destination or absence, and stop without
+offering filing or making any external changes.
+
+When a coordination repository resolves for the work, ask exactly:
 
 > Create tracking items: new coordination issue, add to existing coordination issue `<URL>`, or none?
 
-When no coordination repository resolves, ask exactly:
+When no target resolves a coordination repository, ask exactly:
 
 > Create a repository issue, or none?
 
@@ -390,13 +406,10 @@ saved specs and stop. For a set mixing `tracking: none` and `tracking: required`
 ask the sponsor how to proceed before creating anything. Resolve Status,
 Priority and labels without asking the sponsor.
 
-#### File the selected items
+#### Check the filing destinations
 
 A Spike requires a coordination repository. If none resolved, report the
-missing destination and keep the saved Spike without filing it. For the
-repository-issue choice, file each other selected spec in its target
-repository with its saved body, using
-`gh issue create --repo <owner/repo> --title "<spec title>" --body-file <spec path>`.
+missing destination and keep the saved Spike without filing it.
 
 For a coordination choice, find the one board that holds the coordination
 repository's open issues. Ask the sponsor which board to use if there is no
@@ -404,14 +417,38 @@ such board or more than one. Use an existing coordination issue only if it is
 open, belongs to the resolved coordination repository, and is on the board.
 If validation fails, stop and report before creating sub-issues.
 
-Use the applicable coordination form:
+When all targets have `tracking: none` and several saved specs could supply
+the coordination issue body, ask the sponsor which one to use. For Spike and
+other forms without sub-issues, reuse a selected existing issue only if its
+body already matches the selected spec. Otherwise stop and report the
+mismatch. Reuse keeps the existing body intact.
+
+Before any GitHub mutation, use live destination metadata to check visibility
+and audience for the entire selected filing. Compare each destination's
+audience with the authorized audience of every planned issue title and body,
+including the saved specs, the overview or Parts additions, and the repository
+names, URLs and work summaries they disclose. Check the labels, board placement and any
+parent or blocking links, including what each endpoint would expose. Confirm
+publication authorization separately from the filing choice.
+If the audience is uncertain or any write would disclose material outside its
+authorized audience, report the boundary privately to the sponsor and stop
+before creating, editing, labelling, adding to a board or linking any item.
+Keep the required bodies intact. Reapply the check if material or its
+destination changes before publication.
+
+#### File the selected items
+
+For the repository-issue choice, file each selected spec in its target
+repository with its saved body, using
+`gh issue create --repo <owner/repo> --title "<spec title>" --body-file <spec path>`.
+
+For a coordination choice, use the applicable form:
 
 - **Spike**: File one issue in the coordination repository with its Spike spec
   as the body and no sub-issues. When tracking both a planned item and its
   Spike, record the blocking dependency from the hidden-complexity check.
 - **All targets have `tracking: none`**: Use the spec itself as the coordination
-  issue body, with no sub-issues. If several saved specs could be the body,
-  ask the sponsor which one to use.
+  issue body, with no sub-issues.
 - **Repository sub-issues**: Create one issue per target repository whose
   `tracking` is `required`, with its saved spec as the body. For a new coordination
   issue, fill the title and body from `@coordination.md`, including one Parts
@@ -423,10 +460,6 @@ Use the applicable coordination form:
   `@coordination.md`, adding that section if needed. Preserve the rest of the
   body. Add a sub-issue to the board only when it lives in the coordination
   repository.
-
-For either form without sub-issues, the existing-issue choice can reuse the
-selected issue if it already contains the selected spec body. Otherwise stop
-and report the mismatch. Reuse keeps the existing body intact.
 
 Add a new coordination issue to the board with Status `Backlog`. Choose its
 Priority from the board options based on urgency and delivery impact. Apply
