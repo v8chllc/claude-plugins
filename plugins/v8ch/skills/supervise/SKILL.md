@@ -270,7 +270,13 @@ For each confirmed finding:
    outside this bounded filing authority. Do not comment on an existing issue
    as a substitute.
 3. For a new finding, create the coordination issue and required repository
-   sub-issue under the resolved parent/subissue rules. Add only the coordination
+   sub-issue under the resolved parent/subissue rules. Use
+   `${CLAUDE_PLUGIN_ROOT}/skills/spec/coordination.md` for the coordination issue
+   body and `${CLAUDE_PLUGIN_ROOT}/skills/spec/<route>.md` for the sub-issue body.
+   Choose the route from the finding. Fill the route template's existing sections
+   with the observation, why follow-up is warranted, source evidence, originating
+   run and deferral reason. Label any suggested fix as a suggestion.
+   Add only the coordination
    issue to the board. Apply the repository-scope label and a Priority value
    under the existing work-selection policy. Every newly created coordination
    issue remains in Backlog. Never promote a follow-up to Ready. Do not assign

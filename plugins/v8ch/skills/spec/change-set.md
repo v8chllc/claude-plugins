@@ -31,9 +31,10 @@
 
 ## Change-set Details
 
-- Existing behavior: <Current behavior, including a bug's reproduction when relevant>
-- Intended behavior: <Observable changed behavior>
+- Existing behavior: <Current behavior. For a bug, include the symptom, reproduction, and actual behavior.>
+- Intended behavior: <Observable changed behavior, including the expected behavior for a bug fix.>
 - Compatibility constraints: <Behavior, API, data, release, or tooling contracts to preserve>
+- Regression evidence: <Tests or journeys that show which behavior the change must preserve>
 
 ## Acceptance Criteria
 
@@ -41,13 +42,11 @@
 - [ ] AC-2 (changed): <Observable outcome; use (new) for added behavior>
 - [ ] AC-3 (new): <Outcome only the sponsor can judge> — sponsor judgement: <question> — paired with AC-<n>
 
-For a sponsor judgement checked in a separate environment, append `— checked on: <environment>` and name the environment.
+For a sponsor-judged outcome that needs a named environment, append `— checked on: <environment>` to the paired form above.
 
 ## Regression Guards
 
-- [ ] <Specific invariant to preserve in plain language, with an optional command>
-
-Write `None` if no invariant applies.
+- [ ] <Specific invariant to preserve, or write None when there are no guards>
 
 ## Open Questions
 

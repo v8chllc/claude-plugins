@@ -42,13 +42,11 @@
 - [ ] AC-2 (changed): <Observable outcome; use (new) for added behavior>
 - [ ] AC-3 (new): <Outcome only the sponsor can judge> — sponsor judgement: <question> — paired with AC-<n>
 
-For a sponsor judgement checked in a separate environment, append `— checked on: <environment>` and name the environment.
+For a sponsor-judged outcome that needs a named environment, append `— checked on: <environment>` to the paired form above.
 
 ## Regression Guards
 
-- [ ] <Specific invariant to preserve in plain language, with an optional command>
-
-Write `None` if no invariant applies.
+- [ ] <Specific invariant to preserve, or write None when there are no guards>
 
 ## Test and Evidence Plan
 
