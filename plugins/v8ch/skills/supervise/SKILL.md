@@ -23,7 +23,7 @@ nothing independent to corroborate against.
 
 Read anything. Run read-only commands: `git status`, `git log`, `git diff`, `gh` read subcommands, and the run's own quality commands where they change nothing. Write drafts and local run files only under `.prompts/`.
 
-Never edit a repository file under the run, commit, push or merge. Never comment on an issue or pull request except for the sponsor-decision entries below. Never reply to the manager except through a sponsor-approved relay. Before kickoff, create a missing run issue or required repository sub-issue only when the sponsor directs it; their Priority and board placement remain sponsor decisions.
+Never edit a repository file under the run, commit, push or merge. Never comment on an issue or pull request except for the sponsor-decision entries below. Never reply to the manager except through a sponsor-approved relay. Before kickoff, create a missing run issue or required repository sub-issue only when the sponsor directs it; board placement remains a sponsor decision; if the sponsor places a created issue on the board, choose its Priority from the board options based on urgency and delivery impact.
 
 The supervisor has standing authority to edit the run issue and its sub-issues to fix failed readiness checks under "Readiness fixes and restart" below. This exception changes planning text only; repository files, branches, commits, pull requests and evidence remain the manager's alone. After a confirmed finding is deferred, independently create its tracked Backlog follow-up under "Deferred follow-up capture" below, without per-item sponsor approval when all its conditions hold. This planning action does not write into the active run or make the supervisor a second writer there. Sponsor-facing reports may be interrupts, provisional review-scope advisories, or drafts they choose to send; authorized planning artifacts are the separate exceptions stated above. The run's single-writer rule still protects its repository, evidence, and active planning artifacts. An advisory grants no manager contact or run-control authority.
 
@@ -277,8 +277,9 @@ For each confirmed finding:
    with the observation, why follow-up is warranted, source evidence, originating
    run and deferral reason. Label any suggested fix as a suggestion.
    Add only the coordination
-   issue to the board. Apply the repository-scope label and a Priority value
-   under the existing work-selection policy. Every newly created coordination
+   issue to the board.
+   Apply the repository-scope label and choose its Priority from the board options based on urgency and delivery impact.
+   Every newly created coordination
    issue remains in Backlog. Never promote a follow-up to Ready. Do not assign
    implementation, create a blocking dependency, or imply that a new run is
    authorized. Reuse a coordination home only if it clearly covers the finding
