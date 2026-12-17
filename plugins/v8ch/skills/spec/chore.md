@@ -44,9 +44,7 @@
 
 ## Regression Guards
 
-- [ ] <Specific invariant to preserve in plain language, with an optional command>
-
-Write `None` if no invariant applies.
+- [ ] <Specific invariant to preserve, or write None when there are no guards>
 
 ## Implementation Guidance
 

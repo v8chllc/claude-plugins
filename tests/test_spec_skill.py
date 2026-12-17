@@ -18,8 +18,10 @@ def test_route_templates_exist_and_generic_template_is_removed() -> None:
 
 
 def test_spec_set_contract_is_generated_only_when_needed() -> None:
-    skill = SKILL.read_text(encoding="utf-8")
-    assert "For a spec set only, generate one non-empty shared contract region" in skill
+    skill = _flat(SKILL.read_text(encoding="utf-8"))
+    assert "A single-repository spec carries no contract region" in skill
+    assert "For a confirmed spec set, generate the shared contract region once" in skill
+    assert "Do not emit an empty contract region" in skill
     assert all(
         "## Contract (normative)" not in path.read_text(encoding="utf-8")
         for path in TEMPLATES.values()
@@ -29,8 +31,8 @@ def test_spec_set_contract_is_generated_only_when_needed() -> None:
 def test_acceptance_criteria_reserve_exact_shape_for_interfaces() -> None:
     skill = _flat(SKILL.read_text(encoding="utf-8"))
     assert "observable outcome" in skill
-    assert "exact shape only for an interface that other code depends on" in skill
-    assert "The verifier chooses its own checks" in skill
+    assert "exact shape only for an interface another consumer depends on" in skill
+    assert "Leave the deciding check to the verifier" in skill
 
 
 def test_save_path_records_open_questions_and_gates_ready() -> None:
@@ -52,16 +54,13 @@ def test_save_path_records_open_questions_and_gates_ready() -> None:
 
 def test_confirmed_spec_set_has_one_contract_section_at_fixed_placement() -> None:
     skill = _flat(SKILL.read_text(encoding="utf-8"))
+    assert "Use exactly the selected route template's sections" in skill
     assert (
-        "A confirmed spec set adds exactly one section beyond the route template"
-        in skill
+        "`## Contract (normative)` section immediately after `## Scope` and before "
+        "the route's Details section" in skill
     )
-    assert (
-        "`## Contract (normative)`, immediately after `## Scope` and before "
-        "the route details" in skill
-    )
-    assert "a single spec does not add it" in skill
-    assert "Do not add other sections" in skill
+    assert "This is the sole exception to the exact-section rule" in skill
+    assert "A single-repository spec has no Contract section" in skill
     assert all(
         "## Contract (normative)" not in path.read_text(encoding="utf-8")
         for path in TEMPLATES.values()
@@ -136,7 +135,7 @@ def test_spec_skill_documents_clarify_gate_and_revision_in_order() -> None:
     assert clarify < gate < save < revision
     assert "at most three questions" in skill
     assert "at most once per save" in skill
-    assert "at least one explicit non-goal" in skill
+    assert "At least one explicit non-goal" in skill
 
 
 def test_hidden_complexity_check_precedes_generation() -> None:
@@ -162,7 +161,7 @@ def test_hidden_complexity_check_precedes_generation() -> None:
 def test_spike_is_in_route_lists_and_guidelines() -> None:
     raw = SKILL.read_text(encoding="utf-8")
     skill = _flat(raw)
-    assert "**Spike**:" in _section_body(raw, "## Issue Type Guidelines")
+    assert "**Spike**:" in _section_body(raw, "## Route Guidelines")
     assert not re.search(
         r"Feature \| Change-set \| Chore[]>]|"
         r"`Feature`, `Change-set`, or `Chore`|"
@@ -171,31 +170,33 @@ def test_spike_is_in_route_lists_and_guidelines() -> None:
     )
 
 
-def test_spec_skill_revises_the_source_spec_in_place() -> None:
+def test_spec_skill_revises_a_conforming_source_spec_in_place() -> None:
     skill = _flat(SKILL.read_text(encoding="utf-8"))
 
     assert "revise it in place using the selected route template" in skill
+    assert "Otherwise save the revision under Step 4" in skill
     assert (
         "Retain its `## Source and Evidence` content and append new evidence" in skill
     )
 
 
 def test_spec_skill_requires_byte_identical_contracts_before_tracking() -> None:
-    skill = " ".join(SKILL.read_text(encoding="utf-8").splitlines())
+    skill = _flat(SKILL.read_text(encoding="utf-8"))
 
     assert "exactly one contract region" in skill
     assert "kebab-case `[a-z0-9-]`" in skill
     assert re.search(r"byte-for-byte, whitespace and line endings\s+included", skill)
-    assert "do not create tracking items" in skill
-    assert "Never reconcile a mismatch automatically" in skill
+    assert "Do not create tracking items" in skill
+    assert "Never reconcile or normalize the regions automatically" in skill
 
 
 def test_spec_edge_cases_are_introduced_risks_and_non_binding() -> None:
     skill = _flat(SKILL.read_text(encoding="utf-8"))
     assert (
-        "list an edge case only when the specified change introduces that failure mode"
-        in skill
+        "List an edge case there only when the specified change introduces that "
+        "failure mode" in skill
     )
+    assert "Put configuration values under `### In Scope`" in skill
     assert "non-binding unless promoted to an acceptance criterion" in skill
     assert all(
         "## Edge Cases and Failure Modes" not in path.read_text(encoding="utf-8")
@@ -204,6 +205,11 @@ def test_spec_edge_cases_are_introduced_risks_and_non_binding() -> None:
 
 
 def test_route_sections_and_evidence_rules() -> None:
+    skill = _flat(SKILL.read_text(encoding="utf-8"))
+    assert (
+        "A command is optional. A guard never merely repeats the quality commands."
+        in skill
+    )
     expected = {
         "feature": [
             "## Summary",
@@ -256,8 +262,7 @@ def test_route_sections_and_evidence_rules() -> None:
             assert "AC-1 (new):" in template and "AC-2 (changed):" in template
             guards = _section_body(template, "## Regression Guards")
             assert "Specific invariant" in guards
-            assert "optional command" in guards
-            assert "`None`" in guards
+            assert "write None when there are no guards" in guards
             criteria = _section_body(template, "## Acceptance Criteria")
             assert ("— command:" in criteria) == (route == "chore")
         if route == "feature":
@@ -280,19 +285,19 @@ def test_route_sections_and_evidence_rules() -> None:
 
 def test_skill_routes_marks_criteria_and_real_path() -> None:
     skill = _flat(SKILL.read_text(encoding="utf-8"))
-    assert "number every criterion consecutively `AC-1`, `AC-2`" in skill
+    assert "Number every criterion in the issue `AC-n` in sequence" in skill
     assert "`AC-n (new):` or `AC-n (changed):`" in skill
-    assert "group all criteria by `AC-n`" in skill
-    assert "name that operation and the reached state" in skill
+    assert "group every criterion by its `AC-n` identifier" in skill
+    assert "state that real path, including the state and operation" in skill
     assert "built by the real operation" in skill
     assert "passing conformance test" in skill
-    assert "Fixtures are optional" in skill
-    assert "added behavior is a Feature" in skill
-    assert "changed or fixed existing behavior is a Change-set" in skill
-    assert "a command decides every criterion" in skill
-    assert "sponsor choose a split at spec time" in skill
-    assert "`Bug` is not a type" in skill
-    assert "without prescribing how to prove" not in skill
+    assert "The fixture is optional" in skill
+    assert "adds behavior is a **Feature**" in skill
+    assert "changes or corrects existing behavior is a **Change-set**" in skill
+    assert "whose every criterion is decided by a command" in skill
+    assert "unless the sponsor chooses to split it at spec time" in skill
+    assert "including bug fixes" in skill
+    assert "State the outcome rather than its implementation or test design" in skill
 
 
 @pytest.mark.parametrize("route", ("feature", "change-set"))
@@ -309,12 +314,12 @@ def test_sponsor_judgement_template_form_and_pair(route: str) -> None:
 def test_sponsor_judgement_requires_question_decidable_pair_and_reachability() -> None:
     skill = _flat(SKILL.read_text(encoding="utf-8"))
     assert "sponsor judgement: <question> — paired with AC-<n>" in skill
-    assert "concrete question" in skill
-    assert "same document" in skill
-    assert "missing, sponsor-judged itself" in skill
-    assert "part a check can decide" in skill
-    assert "sponsor-judged state is reachable" in skill
-    assert "reproduction steps at the checked head" in skill
+    assert "Write a specific question" in skill
+    assert "Check that the referenced AC exists" in skill
+    assert "differs from the sponsor-judged AC" in skill
+    assert "has an outcome a check can decide" in skill
+    assert "describe how to reach the state being judged" in skill
+    assert "reachability check and reproduction steps" in skill
 
 
 def test_sponsor_judgement_routes_and_preserves_ordinary_criteria() -> None:
@@ -323,26 +328,27 @@ def test_sponsor_judgement_routes_and_preserves_ordinary_criteria() -> None:
         TEMPLATES["chore"].read_text(encoding="utf-8"), "## Acceptance Criteria"
     )
     assert "Feature or Change-set, never a Chore" in skill
-    assert "Reject sponsor-judged Chore criteria" in skill
-    assert "Every chore criterion names its deciding command" in skill
+    assert "Reject sponsor-judged criteria in Chore specs" in skill
+    assert "each Chore criterion names its deciding command" in skill
     assert chore.count("— command: `<deciding command>`") == 2
 
 
 def test_sponsor_judgement_is_reserved_for_pre_merge_review() -> None:
     skill = _flat(SKILL.read_text(encoding="utf-8"))
-    assert (
-        "sponsor judges the question at pre-merge review, outside the workflow" in skill
-    )
-    assert "A sponsor verdict is not a regression test" in skill
-    assert "The paired criterion is the lasting guard" in skill
-    assert "no check decides the sponsor's question" in skill
+    assert "The sponsor judges the outcome at pre-merge review" in skill
+    assert "A verdict is not a regression test" in skill
+    assert "the paired criterion is the lasting guard" in skill
+    assert "`pending_sponsor`" not in skill
+    assert "`pass`" not in skill
 
 
 @pytest.mark.parametrize("route", ("feature", "change-set"))
 def test_hardware_sponsor_judgement_records_its_check_environment(route: str) -> None:
     skill = _flat(SKILL.read_text(encoding="utf-8"))
-    assert "hardware, purchases, push notifications, or physical device" in skill
-    assert "the verifier checks only the pair" in skill
+    assert "hardware, purchases, push notifications, or a physical device" in skill
+    assert (
+        "The named environment replaces the reachability check for this form" in skill
+    )
     template = TEMPLATES[route].read_text(encoding="utf-8")
     assert "— checked on: <environment>" in template
 
@@ -351,10 +357,11 @@ def test_spec_criteria_stay_with_repository_and_before_merge() -> None:
     skill = _flat(SKILL.read_text(encoding="utf-8"))
 
     assert (
-        "can be satisfied by changes in the spec's own repository before merge" in skill
+        "must be satisfiable by changes in the spec's own repository before merge"
+        in skill
     )
     assert (
-        "Put an outcome that needs a change in another repository in that "
+        "Put an outcome that needs another repository's change in that "
         "repository's work item" in skill
     )
     assert (
@@ -367,21 +374,14 @@ def test_spec_decisions_rules_and_values_are_placed_by_purpose() -> None:
     skill = _flat(SKILL.read_text(encoding="utf-8"))
 
     assert (
-        "cite sponsor decisions and governing-doc rules in `## Source and Evidence`"
-        in skill
+        "Cite sponsor decisions and governing-document rules here rather than "
+        "restating them as outcomes" in skill
     )
     assert (
-        "a value is an acceptance criterion only when it is itself an outcome to verify"
-        in skill
+        "Make a sponsor decision, governing-document rule, or configuration value "
+        "a criterion only when it is an outcome to verify" in skill
     )
-    assert (
-        "make either an acceptance criterion only when it is an outcome to verify"
-        in skill
-    )
-    assert (
-        "`## Source and Evidence` is exempt from this deletion rule; "
-        "it is always retained" in skill
-    )
+    assert "keep all five `## Source and Evidence` bullets" in skill
 
 
 APPROVED_TYPICAL = "About 1,500 words is typical for an average spec"
@@ -551,8 +551,10 @@ def test_spec_skill_sizes_specs_to_the_work() -> None:
 )
 def test_spec_length_mutations(case: str, inserted_rule: str) -> None:
     raw = SKILL.read_text(encoding="utf-8")
-    approved = APPROVED_TYPICAL + ", not a limit"
-    assert raw.count(approved) == 1
+    phrase = APPROVED_TYPICAL + ", not a limit"
+    matches = re.findall(r"\s+".join(map(re.escape, phrase.split())), raw)
+    assert len(matches) == 1
+    approved = matches[0]
     if case == "removed_guidance":
         mutated = raw.replace(approved, "", 1)
     elif case == "quality_gate_trim":

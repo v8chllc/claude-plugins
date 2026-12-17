@@ -10,7 +10,7 @@ This skill supports two entry paths and one save phase:
 
 1. **Start-from-request mode** — produce and refine a concise numbered outline on every turn
 2. **Capture-existing-plan mode** — convert a previously discussed outline or plan into a saved spec
-3. **Save phase** — triggered by the user; generate the full spec, save it under `.spec/`, and offer to create a tracking item
+3. **Save phase** — triggered by the user; generate one spec per target repository, verify any shared contract, and offer to create tracking items
 
 **CRITICAL**: You are PLANNING ONLY. Never change code, install or upgrade anything, or run a trial during this skill, even in a scratch copy. A question that needs running code goes to a Spike item.
 
@@ -32,7 +32,7 @@ In Capture-existing-plan mode:
 1. Review the conversation for the latest coherent outline, user-approved decisions, codebase findings, research, constraints, non-goals, and open questions.
 2. Treat the latest coherent outline as the source of truth unless the user explicitly points to another version.
 3. Do not restart planning or re-run the outline loop.
-4. Apply the clarify step in Phase 2, Step 2. Questions must not reopen planning; they resolve blocking ambiguity only. Otherwise, encode uncertainty as assumptions or open questions.
+4. Ask clarification questions only under the bounds in Phase 2, Step 2, and never in a way that reopens planning. Otherwise, encode uncertainty as assumptions.
 5. Proceed directly to Phase 2.
 
 ---
@@ -42,7 +42,7 @@ In Capture-existing-plan mode:
 ### On initial invocation (`/spec <text>`)
 
 1. Read `@CLAUDE.md` and `@README.md` silently for project context. Carry forward only details relevant to the described work.
-2. Classify the issue type: **Feature**, **Change-set**, **Chore**, or **Spike** (see guidelines below).
+2. Route the item from its criteria as **Feature**, **Change-set**, **Chore**, or **Spike** (see guidelines below).
 3. Output a concise numbered outline — nothing else:
 
 ```
@@ -60,7 +60,9 @@ Aim for 4–7 top-level items. Each top-level item should name one outcome, scop
 ### Outline quality bar
 
 - **Feature outlines** should cover user-visible behavior, explicit non-goals, key acceptance boundaries, likely affected surfaces, and validation evidence.
-- **Change-set outlines** should cover existing behavior (including a bug reproduction), intended behavior, affected environment or scope, compatibility, and regression test evidence.
+- **Change-set outlines** should cover existing behavior, intended behavior,
+  affected scope, compatibility, and regression test evidence. For a bug fix,
+  include the symptom, reproduction, and expected and actual behavior.
 - **Chore outlines** should cover the maintenance objective, current pain or risk, target end state, compatibility/rollback constraints, and validation evidence.
 - **Spike outlines** should cover the approved questions, the decisions they inform, probe kinds, and explicit non-goals.
 
@@ -100,12 +102,16 @@ Check every indicator below. Add any other you find as `other-<short-name>`.
 An indicator that applies is a spike by default. Treat an indicator you cannot rule out as one that applies. Give each one exactly one disposition:
 
 - `spike`: write a question that names the spec decision it informs.
-- `settled`: list every writer or aggregation site as `path:line`, with the search that found them. A summary is not enough. `major-upgrade` can never be `settled`, because reading does not show what happens when the code runs.
+- `settled`: list every writer or aggregation site as `path:line`, with the search that found them. A summary is not enough. Only `major-upgrade` can never be `settled`, because reading does not show what happens when the code runs.
 - `not applicable`: give the reason, citing what you read.
 - `waived`: only the sponsor waives an indicator. Record the sponsor's reason.
 - `probed`: cite the findings of a finished spike.
 
-Show the sponsor every indicator with its disposition and its citation, reason or question in one plain-text message. Wait for the reply. The sponsor approves or declines each spike; a declined spike becomes `waived`.
+If at least one indicator is proposed as `spike`, show the sponsor every indicator
+with its disposition and its citation, reason or question in one plain-text
+message and wait for the reply. The sponsor approves or declines each spike;
+a declined spike becomes `waived`. When no indicator is proposed as `spike`,
+record every disposition in its required place and continue without waiting.
 
 Record each disposition as one line, `Indicator <name>: <disposition> — <text>`, in this place:
 
@@ -126,7 +132,7 @@ A **Spike** answers questions that a later spec depends on. Its deliverable is k
 
 - Use `@spike.md` with `type: Spike` and the title prefix `Spike:`.
 - Write one Spike spec even when its probes span repositories. It is never a spec set and has no contract region.
-- Questions replace acceptance criteria. The delivery rules and gate checks for acceptance criteria, Regression Guards and evidence plans do not apply.
+- Questions replace acceptance criteria. The rules and gate checks for acceptance criteria, Regression Guards and evidence plans do not apply.
 - Number questions `Q-1`, `Q-2` and so on. Each names its indicator (or `direct request`), the spec decision it informs, and its probe kind: `trial port`, `trial change` or `data probe`.
 - A question may ask for options and tradeoffs. It does not need an answer a command can decide.
 - Findings follow `@references/spike-findings.md`.
@@ -134,278 +140,315 @@ A **Spike** answers questions that a later spec depends on. Its deliverable is k
 
 ### Step 1: Generate the spec
 
-Using the current outline as the source of truth, first determine whether the
-output is a single spec or a spec set. A **spec set** is two or more specs
-generated from the same outline for different repositories whose implementations
-must interoperate or remain in lockstep. A single-repository spec is not a set;
-its existing generation, save, and tracking-item behavior remains unchanged and
-it has no contract region.
+Using the current outline as the source of truth, first determine whether the work
+targets one repository or a spec set. A **spec set** is two or more specs generated
+from a single outline, each targeting a different repository, whose implementations
+must interoperate or remain in lockstep.
 
-If the outline or conversation indicates two or more target repositories whose
-implementations must interoperate or remain in lockstep, always ask whether the
-work spans repositories and have the user confirm the complete target-repository
-list before generation. For a confirmed set of N repositories, generate N
-Markdown documents using the route template (`@feature.md`, `@change-set.md`,
-or `@chore.md`), one for each target repository. Use the same route for every
-item in a set unless the sponsor explicitly chooses a split.
-Otherwise — including when a repository is mentioned only for context or as a
-dependency without requiring interoperation or lockstep — generate one document.
+- If the outline names or implies more than one repository, ask whether the work is
+  a spec set and ask the user to confirm the complete target-repository list before
+  generating files. Do not infer a partial target list.
+- A single-repository spec carries no contract region: produce
+  one Markdown document using the template selected by the route, omit the `## Contract (normative)`
+  section, and continue with the existing save and tracking-item flow.
+- For a confirmed set of N repositories, produce N Markdown documents from the one
+  outline using the template selected by the route, with one document targeted to each repository. Keep
+  repository-specific implementation guidance outside the contract region.
 
-Use the Spike route above for knowledge questions. For other work, route from the acceptance criteria before choosing a template: added behavior is a
-Feature; changed or fixed existing behavior is a Change-set; settled,
-mechanically checkable maintenance is a Chore only when a command decides every
-criterion. An item with a sponsor-judged criterion routes as a Feature or
-Change-set, never a Chore. If the work adds and changes behavior, route it as a
-Feature, or let the sponsor choose a split at spec time and save each part as
-its own spec.
-The title prefix is the route, exactly `Feature`,
-`Change-set`, `Chore`, or `Spike`. A bug fix routes as a Change-set; `Bug` is not a type.
+Use the Spike route above for knowledge questions. For other work, choose exactly one route from the criteria before writing any spec. Work that
+adds behavior is a **Feature**; work that changes or corrects existing behavior
+is a **Change-set**. Settled maintenance is a **Chore** only when every criterion
+is mechanically checkable and a command decides it. Work that both adds and
+changes behavior is a **Feature**, unless the sponsor chooses to split it at
+spec time; save each part as its own spec with its own route. A large change
+that is effectively new behavior is the sponsor's decision at spec time.
+An item with a sponsor-judged criterion is a Feature or Change-set, never a
+Chore. Route from the underlying behavior, even when its final presentation or
+wording needs the sponsor's judgement.
+Select `@feature.md`, `@change-set.md`, `@chore.md`, or `@spike.md` for that route. The
+title starts with the route name. Do not combine
+route templates or add optional sections to them. A confirmed spec set adds
+only the required `## Contract (normative)` section described below.
 
-Every generated document uses these rules:
+Apply these content rules to every generated spec:
 
 - **Title**: the first line is `# <Type>: <Title>`, with the route name as `<Type>`.
 - **Summary**: type, intent, value, and current context
-- **Source and evidence**: the decisions, codebase findings, artifacts, research, and assumptions that informed the spec
-- **Scope**: in scope, out of scope, affected surfaces
-- **Type-specific details**:
+- **Source and evidence**: exactly one `## Source and Evidence` section, placed
+  immediately after `## Summary` and immediately before `## Scope`, containing
+  these five labelled bullets, always present and in this order: `Decisions:`
+  (choices the user made or confirmed during planning), `Codebase findings:`
+  (file paths, symbols, or behavior observed by reading the repository),
+  `Artifacts:` (logs, command output, screenshots, traces, or failing tests),
+  `Research:` (external links or documentation consulted), and `Assumptions:`
+  (statements believed true but not verified). Never invent evidence: a bullet
+  with nothing verified is written as `None recorded.` — it is not deleted and it
+  is not filled with plausible content. Anything that would require codebase
+  inspection to confirm, and was not inspected, belongs under `Assumptions:`,
+  never under `Codebase findings:` or `Artifacts:`. Cite
+  sponsor decisions and governing-document rules here rather than restating
+  them as outcomes.
+- **Scope**: in scope, out of scope, affected surfaces. Put configuration values under `### In Scope` unless they are outcomes to verify. List an edge case there only when the specified change introduces that failure mode; entries are non-binding unless promoted to an acceptance criterion.
+- **Route-specific details**:
   - Feature: users/personas, user story, behavior, UX/API/data states
-  - Change-set: existing and intended behavior, reproduction for a bug, and compatibility constraints
+  - Change-set: existing behavior, intended behavior, affected scope, compatibility, and regression test evidence; for a bug fix, include the symptom, reproduction, and expected and actual behavior
   - Chore: category, current state, desired end state, risk if deferred, compatibility constraints
   - Spike: questions, their indicators, the decisions they inform, and probe kinds
-- **Acceptance criteria**: number every criterion consecutively `AC-1`, `AC-2`, and
-  so on. Mark each inline as `AC-n (new):` or `AC-n (changed):`. State an
-  observable outcome that can be satisfied by changes in the spec's own
-  repository before merge.
-  Prefer Given/When/Then when it makes the outcome clearer. Pin the exact shape
-  only for an interface that other code depends on. The verifier chooses its
-  own checks. Every chore criterion names its deciding command.
-  Put an outcome that needs a change in another repository in that
-  repository's work item. Do not make updating planning records after merge an
-acceptance criterion. When retiring a feature, file, or command, cover removal
-of remaining references using the feature's general vocabulary (for example,
-"installer"), including references beyond its file and symbol names.
-  A criterion depending on a state the user reaches through an operation
-  states the real path: name that operation and the reached state. A canonical
-  fixture may count as the real path when built by the real operation, or tied
-  to it by a passing conformance test showing the operation's output equals
-  the fixture. That conformance check runs once per state and tests using the
-  fixture inherit reachability. A stored snapshot without a passing
-  conformance test is not canonical. Put the fixture and its conformance test
-  beside the relevant repository tests. Fixtures are optional. A journey step
-  may prove a single criterion directly.
-- **Sponsor-judged criteria (Feature and Change-set only)**: when only the sponsor
-  can judge an outcome, append `— sponsor judgement: <question> — paired with AC-<n>`
-  to that criterion. Write a concrete question the sponsor can answer at
-  pre-merge review and identify a separate criterion by its
-  actual `AC-n` identifier. That paired criterion must cover the part that can
-  be automated and have a check that can decide it. Do not use another
-  sponsor-judged criterion as the pair. The verifier checks the pair and that
-  the sponsor-judged state is reachable, then records reproduction steps at the
-  checked head; the sponsor judges the question at pre-merge review, outside the
-  workflow. For hardware, purchases, push notifications, or physical device
-  checks outside the verification environment, append
-  `— checked on: <environment>` to the sponsor-judged form and name the nonempty
-  environment where the sponsor checks it. For that form, the verifier checks
-  only the pair and records the exact question and environment. A sponsor
-  verdict is not a regression test. The paired criterion is the lasting guard.
-  Use this form only for Feature or Change-set criteria.
-- **Regression guards**: list specific invariants that must survive the change
-  in plain language. A command is optional. Each guard names an invariant
-  beyond just repeating a profile quality command. Retain the section for
-  every delivery route and write `None` when no guard applies. Spike omits it.
-- **Edge cases and failure modes**: list an edge case only when the specified change introduces that failure mode. Entries are non-binding unless promoted to an acceptance criterion; put relevant cases in route details without adding an optional section.
-- **Implementation guidance**: for a Chore, record the settled approach, likely areas touched, and constraints the change must keep in `## Implementation Guidance`. For other routes, record a needed approach, dependency, migration, rollback, or configuration value in the relevant route details; a value is an acceptance criterion only when it is itself an outcome to verify
-- **Feature evidence plan**: group all criteria by `AC-n` and state each group's
-  kind of check: rendering test or journey, automated test, assertion or search,
-  or inspection. For a sponsor-judged criterion, name the paired `AC-n` and
-  inspection of reachability, or its `checked on:` environment when specified.
-  For either form, no check decides the sponsor's question. Name the
-  kind, not the test design. The plan enumerates every criterion by its identifier.
-- **Decision and rule placement**: cite sponsor decisions and governing-doc rules in `## Source and Evidence`; make either an acceptance criterion only when it is an outcome to verify
+- **Acceptance criteria**: clear, concise, observable outcomes; prefer Given/When/Then when it reduces ambiguity. Number every criterion in the issue `AC-n` in sequence, and mark it inline `AC-n (new):` or `AC-n (changed):` for every route. A criterion that depends on a state the user reaches through an operation must state that real path, including the state and operation. A canonical fixture may count as the real path when built by the real operation or tied to its output by a passing conformance test beside the fixture; a stored snapshot without that test does not count. The fixture is optional; a journey step may be simpler. Every criterion must be satisfiable by changes in the spec's own repository before merge. Put an outcome that needs another repository's change in that repository's work item. Do not make updating planning records after merge an acceptance criterion. Make a sponsor decision, governing-document rule, or configuration value a criterion only when it is an outcome to verify. When the work retires a feature, file, or command, include a criterion checking for remaining references by the feature's general vocabulary (for example, "installer"), not only its file or symbol names. Pin the exact shape only for an interface another consumer depends on. Leave the deciding check to the verifier, except that each Chore criterion names its deciding command. State the outcome rather than its implementation or test design.
+- **Sponsor-judged criteria (Feature and Change-set only)**: when an outcome can
+  only be judged by the sponsor, end the criterion with
+  `— sponsor judgement: <question> — paired with AC-<n>` in place of a deciding
+  check. Write a specific question the sponsor can answer at pre-merge review,
+  and name a separate criterion whose check decides the part that can be
+  automated. The paired criterion must describe that checkable outcome; the
+  sponsor-judged criterion must describe how to reach the state being judged.
+  The sponsor judges the outcome at pre-merge review. A verdict is not a
+  regression test, so the paired criterion is the lasting guard.
+  When the sponsor must check hardware, purchases, push notifications, or a
+  physical device, use `— sponsor judgement: <question> — paired with AC-<n> — checked on: <environment>`.
+  Name the environment in nonempty text. Use `— checked on:` only on a
+  sponsor-judged criterion. The named environment replaces the reachability
+  check for this form. Keep the paired criterion.
+- **Regression guards**: under `## Regression Guards`, list specific invariants to preserve in plain language. A command is optional. A guard never merely repeats the quality commands. Keep the section for delivery routes and write `None` when there are no guards. Spike omits this section.
+- **Chore implementation guidance**: record the settled approach, likely areas touched, and constraints the change must keep in `## Implementation Guidance` before `## Open Questions`.
+- **Feature evidence plan**: group every criterion by its `AC-n` identifier and state each group's kind of check: rendering test or journey, automated test, assertion or search, or inspection. Name the kind of check, not its test design.
+- **Sponsor-judged evidence**: in a Feature evidence plan, identify the paired
+  criterion's deciding check and the sponsor-judged criterion's reachability
+  check and reproduction steps. For a Change-set, retain that pairing and
+  reachability in the acceptance criteria so the delivery workflow can prepare
+  the sponsor's review. For a row carrying `— checked on:`, name its sponsor
+  environment and the paired check without requiring a verifier reachability check.
 - **Open questions**: record every unresolved decision that materially affects implementation in the final `## Open Questions` section. Write `None` when there is no such decision. An item moves to Ready only when its `## Open Questions` section reads `None`.
-- **Agent instructions**: constrain implementation to the spec, non-goals, acceptance criteria, and route evidence
-- **Length**: size the spec to the work it describes. About 1,500 words is typical for an average spec, not a limit. A small change needs fewer words, and shorter is correct for small work; broad or multi-surface work may need more. Never pad a spec to reach a typical length, and never drop material scope, acceptance criteria, or evidence to shorten one. Length never justifies skipping the pre-save quality gate or deleting `## Source and Evidence` or another section the work needs.
+- **Length**: size the spec to the work it describes. About 1,500 words is
+  typical for an average spec, not a limit. A small change needs fewer words,
+  and shorter is correct for small work; broad or multi-surface work may need
+  more. Never pad a spec to reach a typical length, and never drop material
+  scope, acceptance criteria, or evidence to shorten one. Length
+  never justifies skipping the pre-save quality gate or deleting
+  `## Source and Evidence` or another section the work needs.
 
-Use only the selected route template and its sections. A confirmed spec set adds exactly one section beyond the route template, `## Contract (normative)`, immediately after `## Scope` and before the route details; a single spec does not add it. Do not add other sections or leave empty boilerplate. Do not invent facts that require codebase inspection; mark them as assumptions or open questions. `## Source and Evidence` is exempt from this deletion rule; it is always retained. Keep `## Open Questions` as the final section, writing `None` when there is no unresolved material decision.
+Use exactly the selected route template's sections, with no optional sections.
+For a confirmed spec set only, add the required `## Contract (normative)`
+section immediately after `## Scope` and before the route's Details section.
+This is the sole exception to the exact-section rule. A single-repository spec
+has no Contract section. Keep `## Open Questions` as the final section.
+Do not invent facts that require codebase inspection; mark them as assumptions
+and keep all five `## Source and Evidence` bullets.
 
-#### Source and Evidence
+For a confirmed spec set, generate the shared contract region once and copy that
+exact string into every spec. Never regenerate, adapt, or reformat it per repository.
+Each generated spec must contain exactly one contract region under that
+`## Contract (normative)` heading, delimited by HTML comments alone on their own
+lines:
 
-Every generated document contains exactly one `## Source and Evidence` section,
-placed immediately after `## Summary` and immediately before `## Scope`, with
-these five labelled bullets, always present and in this order:
+```text
+<!-- contract:begin <ID> -->
+<shared normative content>
+<!-- contract:end <ID> -->
+```
 
-1. `Decisions:` — choices the user made or confirmed during planning.
-2. `Codebase findings:` — file paths, symbols, or behavior observed by reading
-   the repository.
-3. `Artifacts:` — logs, command output, screenshots, traces, or failing tests.
-4. `Research:` — external links or documentation consulted.
-5. `Assumptions:` — statements believed true but not verified.
+- Replace `<ID>` with one shared identifier that names the shared artifact, is
+  kebab-case `[a-z0-9-]`, and is identical across the set. The begin and end IDs
+  must match.
+- Open the region content by stating that it is normative, byte-identical across
+  the set, and overrides conflicting text elsewhere in the item. The contract
+  region outranks every other section, including summary, scope, acceptance
+  criteria, and implementation guidance.
+- Pin every element crossing the boundary: names, types, the distinction between
+  optional, null, and omitted, string encodings, filename and path patterns,
+  ordering, and rejection rules. A named standard alone is not an encoding.
+- Include no repository-specific values. If a value legitimately differs by
+  repository, state the complete permitted set in the shared region.
+- Do not emit an empty contract region. Ask the user to define the shared artifact
+  when the contract content is missing or underspecified.
 
-- Never invent evidence. A bullet with nothing verified is written as
-  `None recorded.` It is not deleted, and it is not filled with plausible
-  content.
-- Anything that would require codebase inspection to confirm, and was not
-  inspected, belongs under `Assumptions:` or the selected route's existing
-  details, never under `Codebase findings:` or `Artifacts:`.
+### Step 2: Clarify (bounded)
 
-For a spec set only, generate one non-empty shared contract region under the
-`## Contract (normative)` section immediately after `## Scope`, retain it as
-one exact string, and copy that same string into every generated spec. Never
-regenerate, customize, or reformat the region per repository.
-
-The shared region must:
-
-- sit under a `## Contract (normative)` heading;
-- use exactly one matching marker pair per spec, with each marker alone on its
-  own line:
-
-  ```text
-  <!-- contract:begin <ID> -->
-  <!-- contract:end <ID> -->
-  ```
-
-- replace `<ID>` with one shared artifact name in kebab-case `[a-z0-9-]`;
-- open by stating that the region is normative, byte-identical across the set,
-  overrides conflicting text elsewhere in the item, and must be edited
-  identically in every item;
-- pin every element crossing the boundary, including names, types, optional vs.
-  null vs. omitted values, string encodings, filename and path patterns,
-  ordering, and rejection rules;
-- contain no repository-specific values; when a legitimate value varies by
-  repository, state the complete permitted set instead of one repository's
-  choice; and
-- state that the contract region outranks every other section, including
-  summary, scope, acceptance criteria, and implementation guidance.
-
-A named standard alone is not a sufficiently precise encoding. If the shared
-artifact is underspecified or its contract content would be empty, prompt the
-user to define it instead of emitting the set.
-
-### Step 2: Clarify
-
-Before running the quality gate, ask clarification questions only within these
-bounds:
+Before running the quality gate, you may ask clarification questions, bounded as
+follows:
 
 - Ask only when the ambiguity is material: without an answer, the saved document
   would be wrong about scope, expected behavior, acceptance criteria, or
   evidence.
 - Ask at most three questions, in one batch, and ask that batch at most once per
   save.
-- Never ask about non-material ambiguity. Record it as an `Assumptions:` bullet
-  or in the selected route's existing details instead.
-- In Capture-existing-plan mode the questions must not reopen planning; they
-  resolve the blocking ambiguity only.
+- Never ask about non-material ambiguity. Record it as an `Assumptions:` bullet instead.
+- In Capture-existing-plan mode the questions must not reopen planning; resolve
+  the blocking ambiguity only.
 
 ### Step 3: Pre-save quality gate
 
 Before writing any document to disk, run these checks in this order. Each is
-either satisfied or converted, never silently skipped:
+either satisfied or converted — never silently skipped:
 
 1. Scope is stated and bounded.
-2. Record at least one explicit non-goal under `### Out of Scope`. In each
-   delivery route, keep `## Regression Guards` with specific invariants or
-   `None`. Spike omits it.
-3. Every acceptance criterion has a consecutive `AC-n` identifier and an inline
-   `(new)` or `(changed)` marker and states an observable outcome. When retiring a
-   feature, file, or command, cover removal of references using the feature's
-   general vocabulary (for example, "installer"), including references beyond
-   its file or symbol names. Reject a sponsor-judged criterion without a
-   concrete question or an explicit paired `AC-n` in the same document. Reject
-   a pair that is missing, sponsor-judged itself, or does not cover the part a
-   check can decide. Reject sponsor-judged Chore criteria.
-4. The feature evidence plan names every `AC-n` and each group's kind of check.
-   Every chore criterion names its deciding command. A sponsor-judged Feature
-   or Change-set criterion names its pair and either a reachability inspection
-   or its `checked on:` environment. The question is reserved for pre-merge
-   review.
-5. `## Source and Evidence` is populated as described above.
-6. Record every unresolved decision that materially affects implementation in `## Open Questions`, or write `None` there. Keep the item out of Ready until that section reads `None`.
-
+2. At least one explicit non-goal is recorded under `### Out of Scope`.
+3. Every acceptance criterion states an observable outcome. Require `AC-n (new):` or `AC-n (changed):` on every criterion, and
+   ensure every state-dependent criterion names the real operation that reaches
+   the state. When the work retires a
+   feature, file, or command, a criterion must check for remaining references
+   by the feature's general vocabulary (for example, "installer"), not only
+   its file or symbol names.
+   For every sponsor-judged criterion, reject an empty or missing question or
+   a missing `paired with AC-<n>` reference. Check that the referenced AC exists,
+   differs from the sponsor-judged AC, and has an outcome a check can decide.
+   Reject sponsor-judged criteria in Chore specs. Reject `— checked on:` on
+   other criteria or with an empty environment.
+4. `## Source and Evidence` is populated per the content rules above.
+5. Every unresolved decision that materially affects implementation is resolved
+   through bounded clarification or recorded in `## Open Questions`. Write
+   `None` there when none remain, and keep the item out of Ready until then.
+6. The route follows the criteria, and the spec has exactly the selected
+   template's sections. A confirmed spec set has only one additional section:
+   `## Contract (normative)` immediately after `## Scope` and before the route's
+   Details section; a single-repository spec has
+   no Contract section. For Feature, the evidence plan enumerates every `AC-n` and names
+   the kind of check. For Chore, each criterion has
+   a deciding command. For delivery routes, check that Regression Guards lists
+   concrete invariants or reads `None`.
 7. Every indicator in the hidden-complexity check has one recorded disposition in its required place. For a Spike spec, check instead that every `Q-n` names its indicator or `direct request`, its decision and its probe kind.
 
-A check that cannot be satisfied from available information is converted into an
-`Assumptions:` bullet, a route-details entry, or an `## Open Questions` entry
-when it is an unresolved material decision, and the save proceeds. The
-gate never expands the document into an implementation plan, a task breakdown,
-or a dependency ordering, and it never blocks a save on a non-material gap.
+Correct an invalid route, section layout or criterion form before saving.
+A gap in available information is converted into an
+`Assumptions:` bullet or an `## Open Questions` entry when it is an unresolved
+material decision, and the save proceeds. The
+gate never expands the document into an implementation plan, a task breakdown, or
+a dependency ordering, and it never blocks a save on a non-material gap.
 
 ### Step 4: Save the file
 
-Run `date +%Y-%m-%d-%H%M%S` once to get the current timestamp. For a single
-spec, create `<workspace root>/.spec/` if needed, then save to
-`<workspace root>/.spec/<timestamp>-<slug>.md`. For a spec set, create `.spec/`
-in each confirmed target repository if needed and save that repository's spec
-there. Use the same timestamp and slug for every file in the set; identical
-filenames in different repositories are expected.
+Create `.spec/` at the root of the repository where the skill runs if needed.
+Save every spec there. Run `date +%Y-%m-%d-%H%M%S` once to get the timestamp.
+Name a single spec `<timestamp>-<slug>.md`. Name each spec in a set
+`<timestamp>-<repository name>-<slug>.md`, using the target repository name
+without its owner. Use the same timestamp and slug for the whole set.
 
 Generate `<slug>` from the full spec title by: lowercasing; replacing spaces and punctuation runs with single hyphens; removing characters except `a-z`, `0-9`, `-`; collapsing repeated hyphens; trimming leading/trailing hyphens; truncating to ~50 characters at a word boundary.
 
-Before offering to create any tracking item for a spec set, verify the saved
-files mechanically:
-
-1. Scan each file line by line while tracking fenced code blocks. Treat a marker
-   as a delimiter only when it is an exact HTML-comment line outside a fence;
-   marker examples inside fenced code blocks are prose, not delimiters.
-2. Require exactly one contract region in each spec, with one begin marker and
-   one later end marker whose IDs match the set's shared `<ID>`. The shared
-   `<ID>` must match the documented kebab-case syntax `[a-z0-9-]`; an `<ID>`
-   that does not match this syntax is invalid. The extracted contract content
-   between the begin and end markers (excluding the marker lines themselves)
-   must not be empty; empty contract content is invalid. Missing, malformed,
-   duplicated, out-of-order, or mismatched markers are invalid.
-3. Extract the outermost marker pair from the begin delimiter through the end
-   delimiter, including the delimiter lines and their original bytes.
-4. Compare the extracted regions byte-for-byte, whitespace and line endings
-   included. Report the shared `<ID>` and a digest when they match.
-5. On any mismatch or invalid region, do not create tracking items. Report every
-   differing or invalid spec and stop. Never reconcile a mismatch automatically;
-   deciding the correct contract is the author's responsibility.
-
 ### Step 5: Revise an existing spec
 
-Read the existing source spec and revise it in place using the selected route
-template. Retain its `## Source and Evidence` content and append new evidence.
+Read the existing source spec and use the selected route template to prepare the
+revision. Retain its `## Source and Evidence` content and append new evidence.
 Add that section when absent, using `None recorded.` for evidence that cannot be
-reconstructed.
+reconstructed. Apply Steps 2 and 3 to the revision exactly as for a new save
+before writing it.
 
-A revision changes only source-spec content. It never introduces a patch spec,
-an implementation plan, or a task breakdown. Steps 2 and 3 apply to a revision
-exactly as they do to a new save.
+If the source is already at the Step 4 save location with the correct filename
+form, revise it in place using the selected route template. Otherwise save the
+revision under Step 4. For a set, retain the shared timestamp and slug when
+revising in place. If the set needs a new save location or filename, save all
+members together under Step 4. Include every member in Step 6.
 
-### Step 6: Prompt for tracking item creation
+A revision changes only source-spec content. It never introduces a patch spec, an
+implementation plan, or a task breakdown.
 
-After a single spec is saved, or after a spec set is saved and passes byte-level
-verification, ask the user:
+### Step 6: Verify a spec set
 
-> Spec saved to `<path>`. Would you like to create a tracking item from this spec: GitHub repo issue, GitHub project item, or none?
+Skip this step for a single spec. Verify a spec set after writing every member,
+including when the sponsor declines tracking items.
 
-For a single spec, run the selected operation below. For a set, apply the user's
-choice to each target repository and create one tracking item per repository
-using that repository's saved spec. For GitHub operations on a set, add explicit
-`--repo <owner>/<repo>` targeting so each command operates on the correct
-repository:
+1. Scan each saved file line by line, tracking fenced code blocks. A delimiter
+   counts only when it is an exact HTML-comment line in the format in Step 1,
+   outside a fence.
+2. Require exactly one region per spec, with a begin marker and a later end
+   marker using the same nonempty ID. The ID matches `[a-z0-9-]+`. Require
+   nonempty content between the two markers. Treat missing, malformed, duplicate,
+   out-of-order or mismatched markers as invalid.
+3. Extract each region from the begin marker through the end marker, preserving
+   the delimiter lines and their original bytes. Compare the regions
+   byte-for-byte, whitespace and line endings included.
+4. On success, report the shared `<ID>` and a digest of the verified region.
+   On failure, report every differing or invalid spec and stop. Do not create
+   tracking items. Never reconcile or normalize the regions automatically.
 
-- **GitHub repo issue**: `gh issue create --title "<spec title>" --body-file <path>` (for a set: add `--repo <owner>/<repo>`)
-- **GitHub issue added to a project**: ask for the project title if needed, then run `gh issue create --title "<spec title>" --body-file <path> --project "<project title>"` (for a set: add `--repo <owner>/<repo>`)
-- **GitHub project draft item**: ask for the project number and owner if needed, then run `gh project item-create <project-number> --owner <owner> --title "<spec title>" --body "$(cat <path>)"` (for a set: ensure the item title and body reference that specific target repository's spec)
-- **None / decline**: acknowledge and stop
+### Step 7: Create tracking items
 
-Do not create a tracking item by default; wait for the user's choice.
+Report every saved path and list every hidden-complexity disposition in the save
+report before creating any tracking item. Include the shared ID and digest for a
+verified set.
 
-If the user declines, retain the saved and verified specs without creating
-items. If creation succeeds for only part of a set, report exactly which
-repositories and item URLs succeeded and which failed, then stop without
-silently retrying.
+#### Resolve the tracking profile and ask
+
+For each target repository, resolve `tracking` and `coordination_repository`
+field by field. Read its steering file's repository profile first. When the
+skill runs from a workspace holding the target repository, fill any missing
+field from that workspace steering file's matching named child block, then
+its child repository defaults. Use `required` for unstated `tracking`.
+Apart from the Phase 1 project-context reads, read only steering files for
+profile guidance outside this skill.
+
+When a coordination repository resolves, ask exactly:
+
+> Create tracking items: new coordination issue, add to existing coordination issue `<URL>`, or none?
+
+When no coordination repository resolves, ask exactly:
+
+> Create a repository issue, or none?
+
+Create nothing until the sponsor chooses. If the choice is none, retain the
+saved specs and stop. For a set mixing `tracking: none` and `tracking: required`,
+ask the sponsor how to proceed before creating anything. Resolve Status,
+Priority and labels without asking the sponsor.
+
+#### File the selected items
+
+A Spike requires a coordination repository. If none resolved, report the
+missing destination and keep the saved Spike without filing it. For the
+repository-issue choice, file each other selected spec in its target
+repository with its saved body, using
+`gh issue create --repo <owner/repo> --title "<spec title>" --body-file <spec path>`.
+
+For a coordination choice, find the one board that holds the coordination
+repository's open issues. Ask the sponsor which board to use if there is no
+such board or more than one. Use an existing coordination issue only if it is
+open, belongs to the resolved coordination repository, and is on the board.
+If validation fails, stop and report before creating sub-issues.
+
+Use the applicable coordination form:
+
+- **Spike**: File one issue in the coordination repository with its Spike spec
+  as the body and no sub-issues. When tracking both a planned item and its
+  Spike, record the blocking dependency from the hidden-complexity check.
+- **All targets have `tracking: none`**: Use the spec itself as the coordination
+  issue body, with no sub-issues. If several saved specs could be the body,
+  ask the sponsor which one to use.
+- **Repository sub-issues**: Create one issue per target repository whose
+  `tracking` is `required`, with its saved spec as the body. For a new coordination
+  issue, fill the title and body from `@coordination.md`, including one Parts
+  line per created sub-issue, and file it in the resolved coordination repository.
+  Attach each sub-issue with
+  `gh issue edit <coordination issue> --add-sub-issue <issue URL>`. For an
+  existing coordination issue, reread its live body immediately before editing.
+  Append one Parts line per new sub-issue using the format from
+  `@coordination.md`, adding that section if needed. Preserve the rest of the
+  body. Add a sub-issue to the board only when it lives in the coordination
+  repository.
+
+For either form without sub-issues, the existing-issue choice can reuse the
+selected issue if it already contains the selected spec body. Otherwise stop
+and report the mismatch. Reuse keeps the existing body intact.
+
+Add a new coordination issue to the board with Status `Backlog`. Choose its
+Priority from the board options based on urgency and delivery impact. Apply
+one repository-scope label per participating repository to the coordination
+issue, using each repository name without its owner and creating missing
+labels. Preserve an existing coordination item's Status and Priority.
+
+Read back every created or edited issue body and match it to its source file.
+Verify each sub-issue's parent and the coordination issue's Status and
+Priority. Report every URL. On partial creation, stop without retrying.
+Report which repositories and item URLs succeeded and which failed, and
+identify any items that were not attempted.
 
 ---
 
-## Issue Type Guidelines
+## Route Guidelines
 
-**Feature**: Added behavior, including work that both adds and changes behavior unless the sponsor splits it.
+**Feature**: Criteria add behavior, including an addition mixed with changes to existing behavior.
 
-**Change-set**: Changed or fixed existing behavior, including bug fixes.
+**Change-set**: Criteria change or correct existing behavior, including bug fixes, refinements, and behavior-changing tech debt work.
 
-**Chore**: Settled maintenance whose every criterion a command decides.
+**Chore**: Settled maintenance such as dependency, documentation, build, or style work whose every criterion is decided by a command.
 
 **Spike**: Approved questions whose knowledge deliverable informs a later spec or decision; use `@spike.md`.
 
