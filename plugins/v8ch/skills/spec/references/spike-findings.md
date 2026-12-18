@@ -27,6 +27,7 @@ Post the findings as one comment on the Spike item, in this shape:
 - Give every `Q-n` in the item exactly one disposition. `options` and `unresolved` are valid results.
 - Stop when every question has a disposition. Record new questions; do not pursue them.
 - Put every fact the answers or analysis depend on under Claims. Analysis is judgment and needs no command.
-- Make the findings stand alone, because trial branches stay local. A `trial` claim includes the diff excerpt needed to understand it.
+- Make the findings stand alone, because trial branches stay local. A `trial` claim includes the diff excerpt needed to understand it, with secrets and personal data omitted.
+- For each external response a claim depends on, save the response, operation called, inputs and time in a file with secrets removed. Commit it on the local `spike/<run_id>` branch, never push that branch, and cite the full commit SHA and repository-relative path as `trial` evidence. Omit personal data from responses in the posted findings, including diff excerpts.
 - Cite repository-relative paths. Never include secrets or personal data.
 - Never edit posted findings. Post a complete replacement that links the one it replaces.
