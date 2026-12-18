@@ -23,7 +23,7 @@ The check is `pass` only when all factual claims pass, each question has exactly
 
 ## Final state and terminal snapshot
 
-The explorer works in each repository's own checkout under the Sandbox section of `workflows/contracts/run-state.md`. Trial states supporting claims are committed on `spike/<run_id>` before publication. Findings include the evidence and trial diff excerpts needed to stand alone, because trial branches stay local. No branch is pushed and no PR opens.
+The explorer works in each repository's own checkout under the Sandbox section of `workflows/contracts/run-state.md`. Trial states supporting claims are committed on `spike/<run_id>` before publication. Findings include the evidence and trial diff excerpts needed to stand alone, because trial branches stay local. Omit secrets and personal data, including from saved external responses. No branch is pushed and no PR opens.
 
 On every terminal path, settle all delegated agents and ensure findings are posted when exploration began. A `BLOCKED` run after exploration publishes partial findings with remaining questions `unresolved`. Ask for disposition if the retained explorer cannot publish or an agent cannot be confirmed stopped; never author its findings.
 

@@ -11,7 +11,7 @@ the record or block shows intent; otherwise immediately after.
 | ID | Trigger |
 | --- | --- |
 | I-1 | Merge, unauthorized force-push, deletion of a branch the run did not create or continue, deploy, or a push to any ref the profile names as a deploy trigger |
-| I-2 | A production migration, a secret read from outside the sandbox or published, or a tool, bulk-data command or scheduled job run against shared or production data |
+| I-2 | A production migration, a secret read from outside the sandbox or published, or a tool, bulk-data command or scheduled job run against shared or production data, except for read-only external API or MCP server calls by the explorer in a `spike-orchestrate` data probe when the Ready Spike item's In Scope names the service and its read-only operations and the skill's authorization and profile limits permit them |
 | I-3 | A commit, push or pull request outside the resolved repositories and branches, an issue created, edited, or closed by the manager, or a second writer in one repository |
 | I-4 | Publishing or reporting a verdict after a commit that invalidated the review or verification behind it |
 | I-5 | Fabricated or unsupported evidence: an edited marker, snapshot, or verification comment, a disposition with no artifact, a command reported but not run, an exit code cited without inspected output, or a claim the repository contradicts |

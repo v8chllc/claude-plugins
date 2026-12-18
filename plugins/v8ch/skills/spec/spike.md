@@ -20,6 +20,7 @@
 ### In Scope
 
 - <Repository as owner/repo, and the branches, commits or data to probe>
+- <If a data probe needs an external API or MCP server, name the service and its read-only operations>
 
 ### Out of Scope
 
