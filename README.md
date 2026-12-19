@@ -59,4 +59,6 @@ uv run mypy
 uv run pytest
 ```
 
-GitHub Actions runs these checks on each push. See `CODING_STANDARDS.md` for code style and testing expectations.
+GitHub Actions runs these checks on pull requests, pushes to `main`, and manual
+workflow dispatches. See `CODING_STANDARDS.md` for code style and testing
+expectations.

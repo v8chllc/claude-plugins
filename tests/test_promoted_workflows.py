@@ -76,10 +76,6 @@ def test_promoted_assets_have_no_source_checkout_paths() -> None:
 def test_workflow_release_and_descriptions() -> None:
     manifest = json.loads((PLUGIN / ".claude-plugin/plugin.json").read_text())
     assert tuple(map(int, manifest["version"].split("."))) > (2, 0, 20)
-    assert (
-        f'"{manifest["version"]}"'
-        in (ROOT / "tests/test_claude_marketplace.py").read_text()
-    )
     marketplace = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text())
     assert "orchestrat" in manifest["description"].lower()
     assert "orchestrat" in marketplace["plugins"][0]["description"].lower()

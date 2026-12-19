@@ -18,19 +18,16 @@ typing, and testing expectations, read `CODING_STANDARDS.md`.
 - If a plugin introduces its own package metadata or test runner, update the
   relevant documentation alongside the code change.
 - Whenever any file under `plugins/<name>/` changes, bump the version in
-  `plugins/<name>/.claude-plugin/plugin.json` in the same pull request. A merged
-  change with no version bump ships a version already present in installed
-  caches, so clients have nothing to refetch and keep running the old code.
-  Before merge, confirm the version is higher than the one on current `main`; if
-  it is not, bump it again.
-- `tests/test_claude_marketplace.py` pins the expected version literally, so it
-  moves in the same commit as the bump.
+  `plugins/<name>/.claude-plugin/plugin.json` in the same pull request; CI checks
+  this. Do not write acceptance criteria about the version number.
 
 ## Agent workflow profile
 
 ```yaml
 tracking: required
 merge_method: rebase
+required_gates:
+  - CI checks on the PR head SHA
 review_capability: agent-tooling-review
 quality_commands:
   - npm run lint:md
@@ -40,8 +37,7 @@ quality_commands:
   - uv run pytest
 release_steps:
   - whenever a file under plugins/<name>/ changes, bump the version in
-    plugins/<name>/.claude-plugin/plugin.json and the literal version in
-    tests/test_claude_marketplace.py in the same pull request
+    plugins/<name>/.claude-plugin/plugin.json in the same pull request
 prohibited_actions:
   - never move private vault content into this public repository without an explicit sponsor publication request
   - never merge; the sponsor merges

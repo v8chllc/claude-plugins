@@ -12,6 +12,7 @@ PROFILE_HEADING = "## Agent workflow profile"
 EXPECTED_PROFILE = {
     "tracking": "required",
     "merge_method": "rebase",
+    "required_gates": ["CI checks on the PR head SHA"],
     "review_capability": "agent-tooling-review",
     "quality_commands": [
         "npm run lint:md",
@@ -22,8 +23,7 @@ EXPECTED_PROFILE = {
     ],
     "release_steps": [
         "whenever a file under plugins/<name>/ changes, bump the version in "
-        "plugins/<name>/.claude-plugin/plugin.json and the literal version in "
-        "tests/test_claude_marketplace.py in the same pull request"
+        "plugins/<name>/.claude-plugin/plugin.json in the same pull request"
     ],
     "prohibited_actions": [
         "never move private vault content into this public repository "
