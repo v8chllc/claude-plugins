@@ -1,12 +1,17 @@
 name: Code Quality
 
 on:
+  pull_request:
   push:
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   quality:
-    name: Run code quality checks
+    name: Code quality
     runs-on: ubuntu-latest
 
     steps:
@@ -44,3 +49,21 @@ jobs:
 
       - name: Run Python tests
         run: uv run pytest
+
+  plugin-version:
+    name: Plugin version
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out pull request head
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Check plugin version bumps
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 .github/scripts/check_plugin_version.py "origin/$BASE_REF" "$HEAD_SHA"
