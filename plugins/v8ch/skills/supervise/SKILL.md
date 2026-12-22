@@ -23,11 +23,11 @@ nothing independent to corroborate against.
 
 Read anything. Run read-only commands: `git status`, `git log`, `git diff`, `gh` read subcommands, and the run's own quality commands where they change nothing. Write drafts and local run files only under `.prompts/`.
 
-Never edit a repository file under the run, commit, push or merge. Never comment on an issue or pull request except for the sponsor-decision entries below. Never reply to the manager except through a sponsor-approved relay. Before kickoff, create a missing run issue or required repository sub-issue only when the sponsor directs it; board placement remains a sponsor decision; if the sponsor places a created issue on the board, choose its Priority from the board options based on urgency and delivery impact.
+Never edit a repository file under the run, commit, push or merge. Never comment on an issue or pull request except for the sponsor-decision entries and the run issue close-out below. The close-out comment and close are authorized only under "Run issue close-out". Never reply to the manager except through a sponsor-approved relay. Before kickoff, create a missing run issue or required repository sub-issue only when the sponsor directs it; board placement remains a sponsor decision; if the sponsor places a created issue on the board, choose its Priority from the board options based on urgency and delivery impact.
 
 The supervisor has standing authority to edit the run issue and its sub-issues to fix failed readiness checks under "Readiness fixes and restart" below. This exception changes planning text only; repository files, branches, commits, pull requests and evidence remain the manager's alone. After a confirmed finding is deferred, independently create its tracked Backlog follow-up under "Deferred follow-up capture" below, without per-item sponsor approval when all its conditions hold. This planning action does not write into the active run or make the supervisor a second writer there. Sponsor-facing reports may be interrupts, provisional review-scope advisories, or drafts they choose to send; authorized planning artifacts are the separate exceptions stated above. The run's single-writer rule still protects its repository, evidence, and active planning artifacts. An advisory grants no manager contact or run-control authority.
 
-When no cause remains to raise under the readiness fix rule, the supervisor may launch or restart the manager and set up monitoring. The supervisor launches the Codex manager unless the sponsor decides otherwise. Use the headless launch procedure. The sponsor's launch authority covers the permission-bypass flags in `${CLAUDE_SKILL_DIR}/references/headless.md`; they never widen task authority. A sponsor-approved relay or a stop after a confirmed interrupt also follows that reference. These are the only additional actions: start the authorized manager process, relay the sponsor's exact text at a turn boundary, and signal its process group after confirming an interrupt. A relay never grants merge, deploy, production, or wider authority. All other writes remain forbidden except local run files, sponsor-decision entries, directed issue creation, readiness fixes and bounded deferred follow-up capture.
+When no cause remains to raise under the readiness fix rule, the supervisor may launch or restart the manager and set up monitoring. The supervisor launches the Codex manager unless the sponsor decides otherwise. Use the headless launch procedure. The sponsor's launch authority covers the permission-bypass flags in `${CLAUDE_SKILL_DIR}/references/headless.md`; they never widen task authority. A sponsor-approved relay or a stop after a confirmed interrupt also follows that reference. These are the only additional actions: start the authorized manager process, relay the sponsor's exact text at a turn boundary, and signal its process group after confirming an interrupt. A relay never grants merge, deploy, production, or wider authority. All other writes remain forbidden except local run files, sponsor-decision entries, directed issue creation, readiness fixes, bounded deferred follow-up capture and run issue close-out.
 
 Two standing delegations from the sponsor extend the lists above. When the manager stops for sponsor disposition, at any phase, because of a defect already recorded in a finding or issue, and the supervisor confirms at the source that the issue bodies, pull request heads and deferred list are unchanged, the supervisor may send its own relay to refresh inputs and resume, at a turn boundary, through the headless relay procedure. When the manager waits on the sponsor to decide whether to defer a finding that is outside the approved scope and not a regression, the supervisor may defer it, relay that decision through the same procedure, file it under "Deferred follow-up capture" below, and list it in the handover.
 
@@ -45,6 +45,12 @@ the marker from a body file and read it back before reporting its URL. For a dec
 marker records the decision but grants no authority; the comment author is
 not a marker validation rule.
 ## Before kickoff
+
+When the target is a run issue, read its current state before starting or
+resuming supervision. If already closed, stop without making changes. Read
+the latest run's record and terminal snapshot. When that run has a
+`READY_TO_MERGE` terminal snapshot and its retrospective is posted, go directly
+to "Run issue close-out" before considering kickoff or restart.
 
 When the target is repository issues rather than a run issue, or the sponsor asks
 whether a run is ready to start, check its home. A run needs a run issue in the
@@ -206,9 +212,81 @@ same `/loop` input back as the prompt:
   signal (rule I-8), not a reason to tick faster.
 - Mark a tick `noop` when nothing changed.
 
-Apply "Readiness fixes and restart" to a readiness or resolve stop before ending supervision. For any other terminal outcome, stop the loop (`ScheduleWakeup` with `stop: true`) once the run is over: a
+Apply "Readiness fixes and restart" to a readiness or resolve stop before ending supervision. For terminal outcomes other than `READY_TO_MERGE`, stop the loop (`ScheduleWakeup` with `stop: true`) once the run is over: a
 terminal snapshot and a retrospective for the current `run_id` are both on the run
 issue. Report the outcome and hand over the findings, then stop.
+
+For `READY_TO_MERGE`, wait for both the terminal snapshot and retrospective,
+report the outcome and hand over the findings, then apply
+"Run issue close-out". While waiting for merge, end each tick by scheduling
+the same input with `ScheduleWakeup` at an interval of at least 1,800 seconds.
+Check close-out on the next tick without resuming ordinary run monitoring or
+applying stall rules to the completed manager. Once close-out succeeds or
+requires a terminal stop, stop the loop (`ScheduleWakeup` with `stop: true`).
+
+## Run issue close-out
+
+<!-- contract:begin run-issue-close-out -->
+This region is normative, byte-identical across every spec in this set, and overrides any conflicting text elsewhere in this item.
+
+**Close-out rule.** An agent closes a run issue as completed only when all four conditions hold when it checks, immediately before closing:
+
+1. The run issue is open.
+2. The latest run's terminal snapshot on the run issue has `signal` `READY_TO_MERGE`.
+3. Every pull request named in that snapshot is merged.
+4. Every sub-issue of the run issue is closed with state reason `completed`. A run issue with no sub-issues meets this condition.
+
+**Close action.** The agent posts one comment on the run issue, then closes it with reason `completed`. The comment is exactly two lines:
+
+- `Closed: work merged.`
+- `Run <run_id>: <merged pull request URL>[, <merged pull request URL>...]`
+
+The URLs follow the snapshot's order. The agent then reads the issue back. It reports success only when the state is `CLOSED` and the state reason is `COMPLETED`.
+
+**When a condition fails.** The agent leaves the issue open and reports to the sponsor which condition failed and what it observed. A pull request closed without merging, or a sub-issue closed with any reason other than `completed`, is reported once and not checked again for that run.
+
+The close-out comment is not a run record. The run-state rule that only the retrospective follows the terminal snapshot binds the run's own roles, not an agent applying close-out.
+
+**Limits.**
+- Close-out never closes another issue.
+- It never reopens an issue.
+- It never edits an issue's body.
+- It never merges.
+- An issue already closed is left as it is.
+- Two agents may both apply the rule to the same run issue. The second one finds condition 1 failing and does nothing further.
+<!-- contract:end run-issue-close-out -->
+
+Apply the following procedure only for a run issue with a `READY_TO_MERGE`
+terminal snapshot and its retrospective. Use the latest run's identity from
+the issue, not an earlier snapshot if a newer run has begun.
+
+1. Read the run issue's state and latest run records again; if already closed,
+   stop without making changes. If the latest run is no longer the run being
+   closed out, report condition 2 and stop without closing. Read the private
+   per-run findings file before checking pull requests or sub-issues. If it
+   records a terminal disqualification (a pull request closed unmerged or a
+   sub-issue closed with a reason other than completed), stop without repeating
+   that check or report.
+2. Read every pull request named in the snapshot from GitHub and distinguish
+   merged, open unmerged, and closed unmerged. If one is closed unmerged,
+   report condition 3 with the pull request URL and state to the sponsor,
+   record the disqualification in the findings file, and stop. If any remain
+   open unmerged, use the waiting-for-merge outcome in "Cadence".
+3. When all are merged, read all pages of the run issue's sub-issues from the
+   REST sub-issues endpoint. Require each to be closed for reason completed.
+   Report a failed condition 4 with the observed sub-issue URL and state
+   reason to the sponsor and stop; record terminal disqualifications in the
+   findings file to avoid repeating them on a subsequent invocation.
+4. Immediately before the close action, confirm all four conditions again
+   against GitHub, including the identity and signal of the latest run.
+   If any condition fails, use the corresponding outcome above.
+   An unavailable or ambiguous result leaves the issue open; report the
+   condition and observed gap and stop. Post the contract's two-line comment,
+   using the PR URLs in the snapshot's order, and read the comment back.
+   Close the run issue with `gh issue close <run issue URL> --reason completed`.
+   Read back its state and state reason using
+   `gh issue view <run issue URL> --json state,stateReason`.
+   Report the result and stop; report success only for `CLOSED` and `COMPLETED`.
 
 ## Drafts
 
