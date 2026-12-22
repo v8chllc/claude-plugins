@@ -281,8 +281,12 @@ the issue, not an earlier snapshot if a newer run has begun.
    against GitHub, including the identity and signal of the latest run.
    If any condition fails, use the corresponding outcome above.
    An unavailable or ambiguous result leaves the issue open; report the
-   condition and observed gap and stop. Post the contract's two-line comment,
-   using the PR URLs in the snapshot's order, and read the comment back.
+   condition and observed gap and stop. Construct the contract's two-line
+   comment using the PR URLs in the snapshot's order. If that exact comment
+   already exists for this run, reuse it after read-back; otherwise post it
+   once and read it back. If posting or read-back fails, report the failure
+   and stop without closing. Confirm all four conditions again immediately
+   before closing, using the corresponding outcome above if any fails.
    Close the run issue with `gh issue close <run issue URL> --reason completed`.
    Read back its state and state reason using
    `gh issue view <run issue URL> --json state,stateReason`.
