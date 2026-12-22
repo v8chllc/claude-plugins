@@ -19,13 +19,13 @@ Forward any `quality_result` from its latest pushed fix unchanged beside the nat
 
 When invoking `consensus-review`, identify `chore-orchestrate` as the orchestrated caller for its choice handoff. If you observe the loaded skill's `CALLER_CHOICE_REQUIRED` route, return `choice_handoff` with its exact `review_url`, full `reviewed_sha`, and the validated fix-log `choices` outside the unaltered terminal JSON. Preserve the choice facts verbatim and confirm each affected ID is in `open_findings`. Report a missing or mismatched handoff as a failure. Omit `choice_handoff` on ordinary returns.
 
-## Agent tooling review
+## Severity review
 
-For `agent-tooling-review`, require the prepared readable plan file and
+For `agent-tooling-review` or `content-review`, require the prepared readable plan file and
 `plan_source` as for `consensus-review`, plus the caller's recovered cycle number.
 Confirm the local and remote PR head still match the prepared SHA immediately
-before invoking the loaded skill in orchestrated mode. Invoke it for one cycle
+before invoking the selected loaded skill (`v8ch:agent-tooling-review` or `v8ch:content-review`) in orchestrated mode. Invoke it for one cycle
 only; return its terminal signal, status, report URL and reviewed SHA unchanged.
 Never run its loop here or dispatch the builder. The manager owns the loop in
-`workflows/contracts/agent-tooling-review-loop.md`. A missing capability, unreadable input,
+`workflows/contracts/severity-review-loop.md`. A missing capability, unreadable input,
 head/cycle mismatch or failed post is an invocation failure, never a clean review.

@@ -160,7 +160,7 @@ manager has already recorded needs no interrupt.
 ### Review-scope observation
 
 At each ordinary observation of a new `consensus-review` or
-`agent-tooling-review` finding, or a commit fixing one, compare the proposed or
+`agent-tooling-review` or `content-review` finding, or a commit fixing one, compare the proposed or
 landed change with the current approved scope before classifying it. Read the
 run issue and repository issue for the criteria, the accepted plan and approved
 revisions for its boundary, the review finding for the proposal, and the commit

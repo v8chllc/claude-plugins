@@ -2609,10 +2609,12 @@ def test_front_half_feature_contract_in_each_port(port: str) -> None:
     assert "reject `review_capability: coderabbit`" in read(root / "SKILL.md")
     template = read(root / "workflows/contracts/profile-template.md")
     profile = read(root / "workflows/contracts/repository-profile.md")
-    assert "agent-tooling-review (change-set, feature, chore)" in template
+    assert (
+        "agent-tooling-review, content-review (change-set, feature, chore)" in template
+    )
     assert "review_capability: coderabbit" not in template
     assert (
-        "`agent-tooling-review` in `change-set-orchestrate`, "
+        "`agent-tooling-review` or `content-review` in `change-set-orchestrate`, "
         "`feature-orchestrate` and `chore-orchestrate`"
     ) in profile
     for document in (root / "SKILL.md", root / "references/review.md"):
@@ -2672,7 +2674,7 @@ def test_all_workflows_resolve_required_issue_sections(port: str) -> None:
 def test_active_review_loops_use_reproduction_dispositions(port: str) -> None:
     root = WORKSPACE_ROOT / port / "skills"
     tooling = read(
-        root / "chore-orchestrate/workflows/contracts/agent-tooling-review-loop.md"
+        root / "chore-orchestrate/workflows/contracts/severity-review-loop.md"
     )
     assert "`declined` only when a reproduction shows the finding is wrong" in tooling
     assert "`orchestration-decision` marker" in tooling
@@ -3088,7 +3090,7 @@ def test_review_invocation_gate_counts_distinct_markers_for_current_run() -> Non
     ordered = (
         "Read all pages of the pull request's comments",
         "Resolve the authenticated GitHub review poster login",
-        "For both review capabilities, consider only comments whose "
+        "For all review capabilities, consider only comments whose "
         "platform-reported author matches that login",
         "Count distinct `invocation` values",
         "whose `run_id` equals this run's",
@@ -3682,7 +3684,7 @@ def test_promotion_candidates_have_no_project_specific_pointers() -> None:
             "run-state.md",
             "status-block.md",
             "verification-base.md",
-            "agent-tooling-review-loop.md",
+            "severity-review-loop.md",
         )
     )
     forbidden = re.compile(
@@ -3971,9 +3973,7 @@ def test_noted_observations_stay_outside_review_dispositions() -> None:
     )
     assert contract.index("## Findings") < contract.index("## Noted")
     assert "The Noted section never affects" in contract
-    assert "outside the Noted list" in read(
-        CONTRACTS_DIR / "agent-tooling-review-loop.md"
-    )
+    assert "outside the Noted list" in read(CONTRACTS_DIR / "severity-review-loop.md")
 
 
 def test_device_checked_sponsor_criteria_keep_pair_and_environment_evidence() -> None:

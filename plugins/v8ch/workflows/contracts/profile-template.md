@@ -23,7 +23,7 @@ commit_style: conventional
 merge_method: rebase          # reported to the sponsor; the run never merges
 required_gates:
   - <external check that must pass, and how to poll it>
-review_capability: consensus-review  # or: agent-tooling-review (change-set, feature, chore)
+review_capability: consensus-review  # or: agent-tooling-review, content-review (change-set, feature, chore)
 journey: none                 # or: "automated: <command>", or "manual: <where results are recorded>"
 loop_ceiling: 0               # the most slices a loop may run without a checkpoint
 quality_commands:
