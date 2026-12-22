@@ -99,3 +99,24 @@ def test_post_merge_prepares_before_reviewers_share_checkout() -> None:
         "A checkout that is not clean ends Review as `ABORT` with "
         "reason `command_failed`, and Verification as `incomplete`." in text
     )
+
+
+def test_supervise_corrective_declaration_precedes_close_out() -> None:
+    text = normalized("skills/supervise/SKILL.md")
+    entry = text.split("## Before kickoff ", 1)[1].split("## Readiness fixes", 1)[0]
+    assert (
+        "check whether the run issue's own text declares a corrective run continuing "
+        "that run's pull requests. Match the declaration to that run's identity and "
+        "pull requests, ignoring a declaration for an earlier run. If it does, "
+        "continue with readiness and kickoff below, including the corrective-run "
+        'checks. Otherwise go directly to "Run issue close-out"'
+    ) in entry
+    procedure = text.split("Apply the following procedure only", 1)[1].split(
+        "## Drafts", 1
+    )[0]
+    assert (
+        "If any remain open unmerged, re-read the run issue's own text. If it declares "
+        "a corrective run continuing this snapshot's run and pull requests, return to "
+        '"Before kickoff" for the corrective run; otherwise use the waiting-for-merge '
+        'outcome in "Cadence".'
+    ) in procedure
