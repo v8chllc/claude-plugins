@@ -105,18 +105,35 @@ def test_supervise_corrective_declaration_precedes_close_out() -> None:
     text = normalized("skills/supervise/SKILL.md")
     entry = text.split("## Before kickoff ", 1)[1].split("## Readiness fixes", 1)[0]
     assert (
+        'first apply the terminal disqualification check in step 1 of "Run issue '
+        'close-out". Read every pull request named in the snapshot from GitHub and '
+        "distinguish merged, open unmerged, and closed unmerged."
+    ) in entry
+    assert (
+        "An unavailable or ambiguous result leaves the issue open; report condition 3 "
+        "and the observed gap and stop. Only when all pull requests are open unmerged, "
         "check whether the run issue's own text declares a corrective run continuing "
         "that run's pull requests. Match the declaration to that run's identity and "
-        "pull requests, ignoring a declaration for an earlier run. If it does, "
-        "continue with readiness and kickoff below, including the corrective-run "
-        'checks. Otherwise go directly to "Run issue close-out"'
+        "pull requests, ignoring a declaration for an earlier run. If all pull "
+        "requests are open unmerged and the declaration matches, continue with "
+        "readiness and kickoff below, including the corrective-run checks. Otherwise "
+        "go directly to "
+        '"Run issue close-out"'
     ) in entry
     procedure = text.split("Apply the following procedure only", 1)[1].split(
         "## Drafts", 1
     )[0]
+    step_two = procedure.split("2. Read every pull request", 1)[1].split(
+        "3. When all are merged", 1
+    )[0]
     assert (
-        "If any remain open unmerged, re-read the run issue's own text. If it declares "
-        "a corrective run continuing this snapshot's run and pull requests, return to "
+        "An unavailable or ambiguous result leaves the issue open; report condition 3 "
+        "and the observed gap and stop. If one is closed unmerged, report condition 3 "
+        "with the pull request URL and state to the sponsor, record the "
+        "disqualification in the findings file, and stop. If any remain open unmerged, "
+        "re-read the run issue's own text. If all pull requests are open unmerged and "
+        "it declares a "
+        "corrective run continuing this snapshot's run and pull requests, return to "
         '"Before kickoff" for the corrective run; otherwise use the waiting-for-merge '
         'outcome in "Cadence".'
-    ) in procedure
+    ) in step_two
