@@ -1,6 +1,6 @@
-# Agent tooling review loop
+# Severity review loop
 
-Use when a workflow's resolved `review_capability` is `agent-tooling-review`.
+Use when a workflow's resolved `review_capability` is `agent-tooling-review` or `content-review`.
 The loaded skill performs one read-only review cycle and posts its own report.
 Only the retained builder writes to the target branch. The manager never writes,
 edits or copies a review report. Apply `finding-policy.md`; this contract changes

@@ -54,7 +54,7 @@ A repository may forbid more than the workspace does. Neither may permit anythin
 | `commit_style` | The commit convention | Conventional Commits |
 | `merge_method` | The method the sponsor uses; reported, never performed | report only |
 | `required_gates` | Checks that must pass before merge-ready, including external review bots and how to poll them | the quality commands only |
-| `review_capability` | The review the review phase runs: `consensus-review` or `agent-tooling-review` in `change-set-orchestrate`, `feature-orchestrate` and `chore-orchestrate`; the latter follows `workflows/contracts/agent-tooling-review-loop.md` | `consensus-review` |
+| `review_capability` | The review the review phase runs: `consensus-review`, `agent-tooling-review` or `content-review` in `change-set-orchestrate`, `feature-orchestrate` and `chore-orchestrate`; the latter two follow `workflows/contracts/severity-review-loop.md` | `consensus-review` |
 | `journey` | How Journey proof is produced: `none`; `"automated: <command>"`, a scripted journey suite an agent runs, locally or in CI; or `"manual: <where results are recorded>"`, journeys a person performs. Read by skills that prove behavior. | `none` |
 | `loop_ceiling` | The most implementation slices a loop may run without a manager checkpoint. A kickoff may set a lower ceiling, never a higher one. Read by skills that implement in slices. | `0`, every slice checkpointed |
 | `quality_commands` | Lint, format, type, unit, integration, end-to-end | discovered from manifests |

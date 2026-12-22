@@ -45,6 +45,8 @@ files = [
 exclude = [
   "__pycache__",
   "node_modules",
+  # Checked in isolation by test_content_review.py to avoid duplicate module names.
+  "plugins/v8ch/skills/content-review/scripts/post_review_comment.py",
 ]
 warn_unused_configs = true
 warn_redundant_casts = true

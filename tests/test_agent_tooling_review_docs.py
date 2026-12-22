@@ -554,7 +554,7 @@ def test_agent_tooling_review_loop_contract_is_shared_and_bounded(
 ) -> None:
     skills = ROOT / port / "skills"
     loop = (
-        ROOT / "plugins/v8ch/workflows/contracts/agent-tooling-review-loop.md"
+        ROOT / "plugins/v8ch/workflows/contracts/severity-review-loop.md"
     ).read_text()
     for rule in [
         "up to three completed review cycles",
@@ -570,7 +570,7 @@ def test_agent_tooling_review_loop_contract_is_shared_and_bounded(
     for workflow in ["change-set-orchestrate", "feature-orchestrate"]:
         skill = (skills / workflow / "SKILL.md").read_text()
         assert "accept `agent-tooling-review`" in skill.lower()
-        assert "workflows/contracts/agent-tooling-review-loop.md" in skill
+        assert "workflows/contracts/severity-review-loop.md" in skill
         assert "never silently substitute another reviewer" in skill.lower()
 
 
@@ -580,7 +580,7 @@ def test_agent_tooling_review_loop_contract_acceptance(port: str) -> None:
     root = ROOT / port
     skills = root / "skills"
     source = (
-        ROOT / "plugins/v8ch/workflows/contracts/agent-tooling-review-loop.md"
+        ROOT / "plugins/v8ch/workflows/contracts/severity-review-loop.md"
     ).read_bytes()
     assert b"chore-orchestrate" not in source
     for forbidden in (b"chore-run-state", b"chore-review-agent", b"final-head check"):
@@ -592,14 +592,14 @@ def test_agent_tooling_review_loop_contract_acceptance(port: str) -> None:
     ):
         folder = skills / workflow
         assert (
-            "workflows/contracts/agent-tooling-review-loop.md"
+            "workflows/contracts/severity-review-loop.md"
             in (folder / "SKILL.md").read_text()
         )
     assert not (
         skills / "chore-orchestrate/references/agent-tooling-review.md"
     ).exists()
     assert (
-        "agent-tooling-review-loop.md"
+        "severity-review-loop.md"
         in (skills / "chore-orchestrate/references/chore-run-state.md").read_text()
     )
     for workflow in ("change-set-orchestrate", "feature-orchestrate"):
@@ -613,7 +613,7 @@ def test_agent_tooling_review_loop_contract_acceptance(port: str) -> None:
             else f"agents/{workflow.removesuffix('-orchestrate')}-review-agent.md"
         )
         text = agent.read_text()
-        assert "agent-tooling-review-loop.md" in text
+        assert "severity-review-loop.md" in text
         assert "orchestrated mode for exactly one recovered cycle" in text
     feature = (skills / "feature-orchestrate/SKILL.md").read_text()
     assert "pass is a clean review for freeze" in feature
@@ -658,11 +658,11 @@ def test_agent_tooling_review_loop_contract_acceptance(port: str) -> None:
     )
     assert (
         "Each workflow manager follows the shared "
-        "`workflows/contracts/agent-tooling-review-loop.md`"
+        "`workflows/contracts/severity-review-loop.md`"
     ) in readme
     assert "at the plugin root" in readme
     assert not (
-        skills / "agent-tooling-review/workflows/contracts/agent-tooling-review-loop.md"
+        skills / "agent-tooling-review/workflows/contracts/severity-review-loop.md"
     ).exists()
     profile = (root / "workflows/contracts/repository-profile.md").read_text()
     template = (root / "workflows/contracts/profile-template.md").read_text()

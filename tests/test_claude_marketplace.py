@@ -62,6 +62,7 @@ def test_all_plugin_skills_have_metadata() -> None:
     skill_files = sorted(skill_root.glob("*/SKILL.md"))
     assert {path.parent.name for path in skill_files} == {
         "agent-tooling-review",
+        "content-review",
         "change-set-orchestrate",
         "chore-orchestrate",
         "feature-orchestrate",

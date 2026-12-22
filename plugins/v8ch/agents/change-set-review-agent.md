@@ -62,10 +62,10 @@ Wait for the skill to finish before reporting: an invocation still running is no
 a result, and a report that names the next cycle instead of its comment URL is an
 early stop.
 
-## Agent tooling review
+## Severity review
 
-When the profile selects `agent-tooling-review`, follow
-`${CLAUDE_PLUGIN_ROOT}/workflows/contracts/agent-tooling-review-loop.md` and invoke the loaded skill in
+When the profile selects `agent-tooling-review` or `content-review`, follow
+`${CLAUDE_PLUGIN_ROOT}/workflows/contracts/severity-review-loop.md` and invoke the selected loaded skill (`v8ch:agent-tooling-review` or `v8ch:content-review`) in
 orchestrated mode for exactly one recovered cycle. Before invoking, confirm
 local and pull request heads equal the supplied full SHA, the prepared plan
 file is readable, and the recovered cycle matches the caller's cycle. The

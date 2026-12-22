@@ -15,9 +15,10 @@ SKILLS = (
     "feature-orchestrate",
     "supervise",
     "spike-orchestrate",
+    "content-review",
 )
 CONTRACTS = (
-    "agent-tooling-review-loop.md",
+    "severity-review-loop.md",
     "finding-policy.md",
     "profile-template.md",
     "repository-profile.md",

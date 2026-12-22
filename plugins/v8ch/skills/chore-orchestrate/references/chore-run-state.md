@@ -22,9 +22,9 @@ The check agent posts the `final-head-check.md` table from a file and returns it
 
 The terminal snapshot otherwise follows `run-state.md`. For `NOT_APPLICABLE`, add `not_applicable_stage` and `next_workflow: change-set-orchestrate` to the snapshot JSON; the visible line names the same route. Do not invent a PR or proof URL if work never started.
 
-## Agent tooling review
+## Severity review
 
-The shared loop is `agent-tooling-review-loop.md`. Chore replaces the shared
+The shared loop is `severity-review-loop.md`. Chore replaces the shared
 run-state plan-comment lookup with the issue-body preparation above: materialize
 both issue bodies verbatim, or only the run issue when tracking is none, with
 URLs and `plan_source`. Keep `plan: null`; the readable scratch
